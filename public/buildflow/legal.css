@@ -1,0 +1,24 @@
+/* Impressum and Datenschutz: same colours and fonts as the BuildFlow start page. */
+:root{--night:#141311;--ink:#f4f1ec;--paper:#f4f1ec;--doc:#141311;--body:#3d342c;--mute:#6b5d51;--mag:#c9502f}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--doc);font:16px/1.65 "IBM Plex Sans",system-ui,sans-serif}
+a{color:var(--doc);text-underline-offset:3px}
+a:hover{color:var(--mag)}
+:focus-visible{outline:2px solid var(--mag);outline-offset:2px}
+.lh{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:14px max(5vw,16px);background:var(--night)}
+.lh a{color:var(--ink);text-decoration:none;font-size:15px}
+.lh a:hover{text-decoration:underline}
+.logo{font:500 22px Outfit,system-ui,sans-serif}
+.legal{max-width:760px;margin:0 auto;padding:clamp(48px,7vw,88px) max(5vw,16px) 80px}
+.legal h1{font:300 clamp(38px,5vw,56px)/1.05 Outfit,system-ui,sans-serif;letter-spacing:-.02em;margin:0 0 28px}
+.legal h2{font:400 22px/1.25 Outfit,system-ui,sans-serif;margin:40px 0 10px}
+.legal p,.legal li{color:var(--body)}
+.legal p{margin:0 0 14px}
+.legal ul{margin:0 0 14px;padding-left:20px}
+.legal li{margin-bottom:4px}
+.stand{font:500 14px "IBM Plex Mono",ui-monospace,monospace;color:var(--mag)!important}
+.lf{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 24px;padding:24px max(5vw,16px);background:#0d0c0b;color:#a89a8c;font-size:14px}
+.lf nav{display:flex;gap:22px}
+.lf a{color:var(--ink);text-decoration:none}
+.lf a[aria-current]{text-decoration:underline}
