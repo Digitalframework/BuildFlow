@@ -1,392 +1,894 @@
-<!DOCTYPE html>
-<html lang="de">
+<!doctype html>
+<html lang="de" data-type="software" data-radius="sharp" data-ground="sand" data-buttons="arrow" data-motion>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BuildFlow – KI und Automatisierung für BIM-Prozesse</title>
-<meta name="description" content="BuildFlow verbindet BIM, künstliche Intelligenz und Automatisierung: KI-Agenten über MCP und BIM-Review-Werkzeuge für Generalunternehmen, Bauingenieure und BIM-Ingenieure.">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
-<!-- Fonts are self-hosted in public/buildflow/fonts, so no visitor data goes to Google. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BuildFlow: KI-Agenten und Automatisierung für BIM-Teams im Bau</title>
+<meta name="description" content="BuildFlow bindet KI-Agenten über MCP an Revit und IFC an, prüft Modelle gegen Ihre Regeln und schreibt einen Prüfbericht, den Sie freigeben.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="BuildFlow: KI-Agenten für BIM-Modelle">
+<meta property="og:description" content="KI-Agenten über MCP, die BIM-Modelle prüfen und Routinearbeit übernehmen. Freigabe durch Sie.">
+<meta property="og:image" content="/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="theme-color" content="#141311">
+<!-- <link rel="canonical" href="https://[the client's domain]/"> -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<!-- Fonts are self-hosted in public/buildflow/fonts (IBM Plex Sans and Mono), so no visitor data goes to Google. -->
 <link rel="stylesheet" href="/buildflow/fonts.css">
+<link rel="stylesheet" href="/assets/system.css">
+<link rel="stylesheet" href="/assets/ui/cards.css">
+<link rel="stylesheet" href="/assets/motion/motion.css">
+<link rel="stylesheet" href="/assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="/assets/layout/layout.css">
+<link rel="stylesheet" href="/assets/icons/icon.css">
 <style>
-/* Look of the BuildFlow mockup: ink black, charcoal, rust, warm white, taupe, stone.
-   The first screen is the turntable render of the building (buildflow/orbit.js). */
-:root{color-scheme:dark;--night:#141311;--band:#1c1a17;--panel:#2b2926;--line:#ddd7ce26;--ink:#f4f1ec;--mute:#a89a8c;--soft:#ddd7ce;--mag:#c9502f;--ok:#86ad74;--bad:#e2445c;--open:#ddd7ce;--paper:#f4f1ec;--doc:#141311;--taupe:#8c7a6b;--stone:#ddd7ce}
-*{box-sizing:border-box;min-width:0}
-html,body{margin:0}
-@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
-body{background:var(--night);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Outfit,system-ui,sans-serif;font-weight:300;letter-spacing:-.02em;line-height:1.05;margin:0}
-p{margin:0 0 14px}
-ul,ol{margin:0;padding:0;list-style:none}
-:focus-visible{outline:2px solid var(--mag);outline-offset:2px}
-.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
-.b{min-height:44px;padding:0 18px;border-radius:3px;border:1px solid #ffffff66;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:500;text-decoration:none;color:var(--ink)}
-.b:hover{background:#ffffff14}
-.b.pri{background:var(--ink);color:var(--night);border-color:var(--ink)}
-.b.pri:hover{background:#fff}
-header{position:absolute;inset:0 0 auto;z-index:30;display:flex;align-items:center;gap:20px;padding:12px max(3vw,16px);background:linear-gradient(#141311d9,#14131100)}
-.logo{font:500 22px Outfit,sans-serif;color:var(--ink);text-decoration:none}
-header nav{margin-left:auto;display:flex;gap:22px;align-items:center}
-nav a{color:var(--ink);text-decoration:none;font-size:15px}
-nav a:not(.b):hover{text-decoration:underline;text-underline-offset:4px}
-.kick{font:500 14px "IBM Plex Mono",monospace;color:var(--mag);display:block;margin-bottom:14px;letter-spacing:.02em}
-
-/* First screen: the building turns under the pointer */
-#stage{position:relative;height:100svh;min-height:620px;overflow:hidden;background:var(--night);touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
-#stage.dr{cursor:grabbing}
-#orbit{position:absolute;inset:0}
-#orbit:focus-visible{outline-offset:-6px}
-#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
-.shade{position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse 70% 75% at 42% 48%,transparent 45%,#0d0c0bb3 100%),linear-gradient(transparent 50%,#141311d9 100%)}
-#loading{position:absolute;inset:0;z-index:4;display:grid;place-items:center;margin:0;color:var(--stone);font-size:15px;pointer-events:none}
-#loading[hidden]{display:none}
-#bar{position:absolute;left:0;bottom:0;z-index:5;height:2px;width:0;background:var(--mag);transition:width .2s,opacity .4s}
-.hero{position:absolute;z-index:20;right:max(3vw,16px);bottom:clamp(24px,5vh,48px);width:min(660px,calc(100% - 32px));pointer-events:none}
-.hero .kick{color:#e8835f;text-shadow:0 1px 10px #000}
-.hero h1{font-size:clamp(38px,5vw,64px);margin-bottom:14px;text-wrap:balance;text-shadow:0 2px 30px #000a}
-.hero p{margin:0 0 22px;color:var(--soft);max-width:36em;text-shadow:0 1px 12px #000}
-.btns{display:flex;gap:10px;flex-wrap:wrap;pointer-events:auto}
-.btns .b:not(.pri){background:#14131199;backdrop-filter:blur(6px)}
-#turn{position:absolute;z-index:20;left:max(3vw,16px);bottom:clamp(24px,5vh,48px);display:flex;align-items:center;gap:14px;padding:8px 16px 8px 8px;border-radius:30px;background:#141311d9;border:1px solid #ffffff26;font-size:14px;color:var(--soft);pointer-events:none}
-#dial{position:relative;width:44px;height:44px;flex:none}
-#dial svg{position:absolute;inset:0}
-#dial .needle{transform-origin:22px 22px}
-#deg{display:block;font-size:15px;color:var(--ink)}
-#turn .ms{display:inline-block;width:12px;height:18px;border:1.5px solid var(--soft);border-radius:6px;position:relative;vertical-align:-4px;margin-right:6px}
-#turn .ms::after{content:"";position:absolute;left:50%;top:4px;width:2px;height:4px;margin-left:-1px;background:var(--soft);border-radius:1px;animation:ms 1.8s ease-in-out infinite}
-@keyframes ms{0%,100%{transform:translateX(-3px)}50%{transform:translateX(3px)}}
-
-/* Sections */
-.sec{padding:clamp(64px,9vw,120px) max(5vw,16px)}
-.wrap{max-width:1240px;margin:0 auto}
-.sec h2{font-size:clamp(34px,4vw,52px);margin-bottom:18px;max-width:17em;text-wrap:balance}
-.lead{font-size:18px;color:var(--soft);max-width:40em}
-.paper{background:var(--paper);color:var(--doc)}
-.paper .lead,.paper p{color:#5f5247}
-.band{background:var(--band);border-block:1px solid #ffffff10}
-
-.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid #ffffff14}
-.facts li{padding:26px max(2.5vw,16px);border-right:1px solid #ffffff14;display:flex;gap:14px;align-items:baseline}
-.facts li:last-child{border-right:0}
-.facts b{font:400 20px Outfit,sans-serif;color:var(--ink);display:block;margin-bottom:4px}
-.facts .n{font:500 13px "IBM Plex Mono",monospace;color:var(--mag)}
-.facts p{margin:0;font-size:15px;color:var(--mute)}
-
-.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:44px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:clamp(22px,2.4vw,32px);display:flex;flex-direction:column}
-.card h3{font-size:28px;margin-bottom:12px}
-.card > p{color:var(--soft);font-size:15px}
-.ticks{margin-top:auto;padding-top:14px;border-top:1px solid #ffffff14;display:grid;gap:8px;font-size:15px}
-.ticks li{display:flex;gap:10px}
-.ticks li::before{content:"";flex:none;width:12px;height:2px;background:var(--mag);margin-top:11px}
-
-.svc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:44px;border-top:1px solid #14131126}
-.svc li{padding:30px 32px 30px 0;border-bottom:1px solid #14131126;display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 0}
-.svc li:nth-child(odd){border-right:1px solid #14131126}
-.svc li:nth-child(even){padding-left:32px;padding-right:0}
-.svc .n{font:500 14px "IBM Plex Mono",monospace;color:var(--mag);padding-top:7px}
-.svc h3{font-size:26px;margin-bottom:10px}
-.svc p{grid-column:2;margin:0;font-size:15px}
-
-.mcp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:center}
-.flow{display:grid;font-size:15px}
-.node{border:1px solid var(--line);background:var(--panel);border-radius:4px;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
-.node b{font:400 20px Outfit,sans-serif;white-space:nowrap}
-.node span{color:var(--mute);font-size:14px;text-align:right}
-.node.hub{border-color:var(--mag);background:#c9502f1f}
-.link{height:30px;margin-left:34px;border-left:2px dashed #ddd7ce55;position:relative}
-.link::after{content:"";position:absolute;left:-5px;top:0;width:8px;height:8px;border-radius:50%;background:var(--mag);animation:flow 2.4s linear infinite}
-@keyframes flow{from{transform:translateY(0)}to{transform:translateY(22px)}}
-.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:56px;counter-reset:s}
-.steps li{border-top:2px solid var(--mag);padding-top:18px}
-.steps li::before{counter-increment:s;content:"0" counter(s);font:500 13px "IBM Plex Mono",monospace;color:var(--mag);display:block;margin-bottom:10px}
-.steps h3{font-size:24px;margin-bottom:8px}
-.steps p{color:var(--soft);font-size:15px;margin:0}
-
-.dot{width:10px;height:10px;border-radius:2px;flex:none;display:inline-block}
-.d-open{background:transparent;border:2px dashed var(--open)}
-.d-ok{background:var(--ok)}.d-bad{background:var(--bad)}
-.rep{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(28px,5vw,72px);align-items:start}
-.rep .ticks{border-color:#14131126;color:var(--doc);margin:22px 0 18px}
-.doc{background:#fbf9f6;border:1px solid #ddd7ce;padding:clamp(20px,3vw,40px)}
-.doc table{width:100%;border-collapse:collapse;font-size:15px}
-.doc th{text-align:left;font-weight:500;color:#6b5d51;font-size:13px;border-bottom:1px solid var(--doc);padding:8px 6px}
-.doc td{border-bottom:1px solid #e8e3db;padding:11px 6px;vertical-align:top}
-.doc td.rule{color:#6b5d51;font-size:14px}
-.doc td.mono{white-space:nowrap}
-.st{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
-.doc .d-open{border-color:#8c7a6b}
-.sign{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:40px;font-size:13px;color:#6b5d51}
-.sign span{border-top:1px solid var(--doc);padding-top:6px}
-
-.vw{max-width:1040px;margin:0 auto}
-.vid h2{margin-bottom:28px}
-.vid video{width:100%;height:auto;aspect-ratio:16/9;display:block;border-radius:4px;background:#000;border:1px solid #ffffff26}
-
-.about{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(28px,5vw,80px);align-items:start;margin-top:36px}
-.about blockquote{margin:0;font:300 clamp(24px,2.4vw,32px)/1.3 Outfit,sans-serif;letter-spacing:-.01em}
-.paper .about blockquote p{color:var(--doc);margin:0}
-.about ul{display:grid;gap:22px}
-.about li b{display:block;font:400 21px Outfit,sans-serif;color:var(--doc);margin-bottom:4px}
-.about li p{margin:0;font-size:15px}
-
-.cta{background:var(--mag);color:#fff}
-.cta .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) auto;gap:28px 56px;align-items:end}
-.cta h2{margin-bottom:12px}
-.cta p{margin:0;color:#fff;opacity:.92;max-width:36em;font-size:17px}
-.cta .b{background:#fff;color:var(--doc);border-color:#fff;min-height:52px;padding:0 26px;font-size:16px}
-.cta .b:hover{background:var(--paper)}
-.ctab{display:grid;gap:10px;justify-items:start;font-size:15px}
-.ctab span{opacity:.92}
-.ctab span a{color:#fff;text-underline-offset:3px}
-
-.foot{background:#0d0c0b;border-top:1px solid #ffffff14;padding:44px max(5vw,16px) 28px;font-size:14px;color:var(--mute)}
-.fw{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:1.4fr 2fr auto;gap:28px;align-items:start}
-.fw p{margin:10px 0 0;max-width:30em}
-.foot nav{margin:0;display:flex;flex-wrap:wrap;gap:6px 22px}
-.foot nav a{color:var(--ink);font-size:14px}
-.fine{max-width:1240px;margin:36px auto 0;padding-top:16px;border-top:1px solid #ffffff14;font-size:13px}
-
-@media(max-width:1000px){
- header nav a:not(.b){display:none}
- .cards,.steps{grid-template-columns:1fr}
- .mcp,.rep,.about{grid-template-columns:1fr}
+:root {
+  --p-bg: #141311; --p-surface: #1c1a17; --p-ink: #f4f1ec; --p-muted: #a89a8c;
+  --p-accent: #c44c2c; --p-accent-ink: #ffffff; --p-action: #c44c2c; --p-action-ink: #ffffff;
+  --p-inv-bg: #f4f1ec; --p-inv-surface: #e2dfda; --p-inv-ink: #141311; --p-inv-muted: #5f5d5a;
+  --p-inv-accent: #c44c2c; --p-inv-accent-ink: #ffffff; --p-inv-action: #c44c2c; --p-inv-action-ink: #ffffff;
+  /* was: --font-display / --font-text: "IBM Plex Sans", system-ui, sans-serif; */
+  --font-display: "Inter", system-ui, sans-serif;
+  --font-text: "Inter", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.025em;
+  --display-tracking-xl: -0.035em;
+  --ly-scale: 0.98;
 }
-@media(max-width:820px){
- .facts{grid-template-columns:1fr}
- .facts li{border-right:0;border-bottom:1px solid #ffffff14}
- .svc{grid-template-columns:1fr}
- .svc li,.svc li:nth-child(even){padding:26px 0;border-right:0}
- .cta .wrap{grid-template-columns:1fr}
+</style>
+<link rel="stylesheet" href="/assets/ui/base.css">
+<link rel="stylesheet" href="/assets/ui/window/fragment.css">
+<link rel="stylesheet" href="/assets/ui/doc/fragment.css">
+<link rel="stylesheet" href="/assets/ui/checklist/fragment.css">
+<link rel="stylesheet" href="/assets/ui/notify/fragment.css">
+<link rel="stylesheet" href="/assets/ui/toggles/fragment.css">
+<link rel="stylesheet" href="/assets/diagrams/diagram.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="/assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="/assets/moments/moments.js">
+<link rel="modulepreload" href="/assets/moments/lib.js">
+<!-- off with the pinned steps: <link rel="modulepreload" href="/assets/moments/pinned-chapters/moment.js"> -->
+<link rel="modulepreload" href="/assets/moments/liquid-type/moment.js">
+<style>
+/* hero stage: the turntable building. The still of frame 00 is the stage's photograph; the canvas covers it once
+   frames are decoded (buildflow/orbit.js). */
+/* turning off (only the hover zoom): was
+#stage { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+#stage.is-drag { cursor: grabbing; }
+*/
+#stage { user-select: none; -webkit-user-select: none; }
+#stage > #orbit { position: absolute; inset: 0; z-index: 1; }
+#stage > #orbit:focus-visible { outline-offset: -4px; }
+#stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 400ms var(--ease, ease); }
+#stage.is-live canvas { opacity: 1; }
+.turn { position: absolute; z-index: 2; left: max(var(--gut), calc(50vw - 640px)); bottom: var(--s-5); display: inline-flex; align-items: center; gap: var(--s-3);
+  min-height: 44px; padding: 0 var(--s-4); border-radius: 22px; background: var(--p-bg); border: 1px solid rgb(244 241 236 / .16);
+  font-size: var(--t-label); color: var(--p-ink); pointer-events: none; }
+.turn b { font: 500 var(--t-label) var(--font-mono); color: var(--p-ink); font-variant-numeric: tabular-nums; }
+
+/* hero: the building fills the whole first screen (no dark band above it); the words sit on it in two
+   the h1 top right and the line bottom right. The texts let the pointer through,
+   so hovering anywhere on the picture still plays the zoom. */
+main > .hero--product > .wrap { position: static; }
+main > .hero--product #stage {
+  position: absolute; inset: 0; z-index: 0; margin: 0; width: auto; min-height: 0; aspect-ratio: auto; flex: none;
 }
-@media(max-width:720px){
- .fw{grid-template-columns:1fr;gap:22px}
- header{padding:10px 16px}
- .hero{left:16px;right:16px;width:auto}
- #turn{top:66px;bottom:auto;left:12px;padding:6px 12px 6px 6px;gap:10px;font-size:13px}
- #dial{width:36px;height:36px}#dial svg{transform:scale(.82);transform-origin:0 0}
- .sign{grid-template-columns:1fr}
- .doc .rule{display:none}
- .hero .kick{display:none}
- .hero p{font-size:15px}
- .node{flex-direction:column;align-items:flex-start;gap:2px}.node span{text-align:left}
+main > .hero--product:has(#stage) .hero__head {
+  position: relative; z-index: 2; flex: 1 1 auto; min-height: 0; pointer-events: none;
+  display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: var(--s-5);
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+main > .hero--product:has(#stage) .hero__head > div { display: contents; }
+/* off: the tinted, blurred panels covered the pipes in the zoom and blurred the letters; was
+main > .hero--product:has(#stage) .hero__head :is(h1, .hero__lead) {
+  align-self: flex-start; margin: 0; padding: var(--s-5) var(--s-6); border-radius: var(--r-lg);
+  background: color-mix(in oklab, var(--p-bg) 58%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1);
+}
+main > .hero--product:has(#stage) .hero__head h1 { max-width: min(100%, 15ch); }
+main > .hero--product:has(#stage) .hero__head .hero__lead { max-width: min(100%, 440px); }
+@media (max-width: 639px) {
+  main > .hero--product:has(#stage) .hero__head :is(h1, .hero__lead) { padding: var(--s-4) var(--s-5); }
+}
+*/
+/* both texts on the right, right-aligned, straight on the picture; a soft shade from the right edge keeps
+   them readable and leaves the building and its pipes in the middle clear */
+main > .hero--product:has(#stage) .hero__head { align-items: flex-end; text-align: right; }
+main > .hero--product:has(#stage) .hero__head :is(h1, .hero__lead) {
+  align-self: flex-end; margin: 0; text-shadow: 0 1px 24px rgb(0 0 0 / .35);
+}
+main > .hero--product:has(#stage) .hero__head h1 { max-width: min(100%, 15ch); text-wrap: balance; }
+main > .hero--product:has(#stage) .hero__head .hero__lead { max-width: min(100%, 420px); color: var(--p-ink); }
+/* the shade: the whole picture a good step darker, deeper still behind the two texts (top right,
+   bottom right); it fades out while the zoom runs (below), so the pipes stay clear.
+   was, the right edge only: linear-gradient(to left, rgb(14 13 12 / .8) 0%, rgb(14 13 12 / .5) 20%, rgb(14 13 12 / .14) 34%, rgb(14 13 12 / 0) 44%) */
+/* was, the whole picture evenly darker:
+#stage::after { background:
+    radial-gradient(48% 42% at 100% 12%, rgb(8 8 7 / .62), rgb(8 8 7 / 0) 100%),
+    radial-gradient(42% 38% at 100% 90%, rgb(8 8 7 / .6), rgb(8 8 7 / 0) 100%),
+    linear-gradient(to left, rgb(8 8 7 / .35) 0%, rgb(8 8 7 / 0) 55%),
+    rgb(8 8 7 / .42); }
+*/
+/* now a mask: an oval round the building stays clear, and outside it the picture runs down to almost
+   black, so both texts on the right stand on near black; a little extra shade behind the h1 */
+#stage::after {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background:
+    /* was: .55 behind the h1; the oval .6 at 78% and .9 outside (a little too dark) */
+    radial-gradient(34% 30% at 100% 10%, rgb(6 6 5 / .42), rgb(6 6 5 / 0) 100%),
+    radial-gradient(ellipse 44% 48% at 42% 56%, rgb(6 6 5 / 0) 0%, rgb(6 6 5 / 0) 52%, rgb(6 6 5 / .45) 78%, rgb(6 6 5 / .72) 100%);
+}
+/* during the hover zoom the texts and the shade step aside (orbit.js sets .is-zoom): out quickly, back a little slower */
+/* was: back in 260ms, out in 180ms (felt abrupt)
+main > .hero--product:has(#stage) .hero__head :is(h1, .hero__lead), #stage::after { transition: opacity 260ms var(--ease, ease); }
+main > .hero--product.is-zoom:has(#stage) .hero__head :is(h1, .hero__lead), main > .hero--product.is-zoom #stage::after { opacity: 0; transition-duration: 180ms; }
+*/
+/* a soft, slow cross-fade both ways, on a gentle in-out curve: out in 0.9 s, back in 1.1 s */
+main > .hero--product:has(#stage) .hero__head :is(h1, .hero__lead), #stage::after { transition: opacity 1100ms cubic-bezier(.45, 0, .25, 1); }
+main > .hero--product.is-zoom:has(#stage) .hero__head :is(h1, .hero__lead), main > .hero--product.is-zoom #stage::after { opacity: 0; transition-duration: 900ms; }
+/* the kit cuts every transition to .001ms under reduced motion; this is a plain fade (no movement), which
+   reduced motion allows, and the zoom only runs on a deliberate hover, so the fade keeps its length there */
+@media (prefers-reduced-motion: reduce) {
+  main > .hero--product:has(#stage) .hero__head :is(h1, .hero__lead), main > .hero--product:has(#stage) #stage::after { transition-duration: 1100ms !important; }
+  main > .hero--product.is-zoom:has(#stage) .hero__head :is(h1, .hero__lead), main > .hero--product.is-zoom:has(#stage) #stage::after { transition-duration: 900ms !important; }
+}
+@media (max-width: 639px) {
+  /* a phone: the texts sit at the top and the foot, so the shade comes from there */
+  /* was: linear-gradient(to bottom, rgb(14 13 12 / .78) 0%, rgb(14 13 12 / 0) 34%, rgb(14 13 12 / 0) 62%, rgb(14 13 12 / .82) 100%) */
+  /* was, evenly darker: linear-gradient(to bottom, rgb(8 8 7 / .6) 0%, rgb(8 8 7 / 0) 34%, rgb(8 8 7 / 0) 62%, rgb(8 8 7 / .65) 100%), rgb(8 8 7 / .38) */
+  /* was: .6 at 78% and .9 outside */
+  #stage::after { background: radial-gradient(ellipse 72% 30% at 50% 52%, rgb(6 6 5 / 0) 0%, rgb(6 6 5 / 0) 50%, rgb(6 6 5 / .48) 78%, rgb(6 6 5 / .76) 100%); }
+}
+
+/* app-frame (sections-library.md) */
+.app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
+.app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
+.app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+.app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
+.app > .app__pane--open > .stage { position: absolute; inset: 0; }
+.app .ui-doc { width: min(100% - 48px, 600px); }
+/* the window's sidebar and its list keep apart: room for the counts, a clear line, then a gap */
+@container ui-win (min-width: 420px) {
+  .app .ui-win__body { grid-template-columns: 172px minmax(0, 1fr); column-gap: 12px; }
+  .app .ui-win__side { padding-right: 12px; border-right-color: var(--u-border); }
+}
+@media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
+@media (min-width: 1280px) and (max-width: 1439px) { .app.ui { grid-template-columns: minmax(0, 11fr) minmax(0, 13fr); } }
+@media (max-width: 1023px) {
+  .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .app > .app__pane--list { max-height: 252px; }
+  .app > .app__pane--list::after { display: none; }
+  .app .ui-win__side { display: none; }
+  .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
+  .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
+}
+@media (max-width: 639px) {
+  .app.ui { grid-template-rows: minmax(0, 1fr); }
+  .app > .app__pane--list { display: none; }
+  .app > .app__pane + .app__pane { border-top: 0; }
+}
+
+/* features-2x2: one panel height for the group */
+#leistungen .panel { --p-h: 336px; }
+@media (max-width: 639px) { #leistungen .panel { --p-h: 112px; } }
+
+/* list rows: the name over its one line */
+.rows .rows__name small { display: block; margin-top: var(--s-1); font-weight: 400; font-size: var(--t-body); line-height: 1.55; color: var(--muted); }
+
+/* the steps hold the page's lines */
+#ablauf > .mo-pc__grid { width: min(100% - 2 * var(--gut), 1280px); margin-inline: auto; }
+
+/* the three steps as one connected list: a numbered dot per step on a line down the left, the words
+   beside it, the step's picture on the right; close together, so all three read without long scrolling */
+#ablauf .steps { list-style: none; margin: var(--s-8) 0 0; padding: 0; }
+#ablauf .steps__item {
+  position: relative; display: grid; grid-template-columns: 44px minmax(0, 5fr) minmax(0, 7fr);
+  column-gap: var(--gutter, 24px); align-items: start; padding-bottom: var(--s-8);
+}
+#ablauf .steps__item:last-child { padding-bottom: 0; }
+/* was, a line per step from the top of its dot (the dots sat at the top of each row):
+#ablauf .steps__item:not(:last-child)::before {
+  content: ""; position: absolute; left: 21.5px; top: 52px; bottom: 8px; width: 1px;
+  background: linear-gradient(to bottom, color-mix(in oklab, var(--p-accent) 70%, transparent), color-mix(in oklab, var(--p-ink) 18%, transparent));
+}
+#ablauf .steps__text { display: contents; }
+*/
+/* the words of each step sit in the middle of its picture's height; one line runs from the first dot to
+   the last (a small script below measures where the dots are: --rail-top, --rail-bottom) */
+#ablauf .steps { position: relative; }
+#ablauf .steps::before {
+  content: ""; position: absolute; left: 21.5px; top: var(--rail-top, 22px); bottom: var(--rail-bottom, 22px); width: 1px;
+  background: linear-gradient(to bottom, color-mix(in oklab, var(--p-accent) 70%, transparent), color-mix(in oklab, var(--p-ink) 18%, transparent));
+}
+#ablauf .steps__text {
+  grid-column: 1 / span 2; grid-row: 1; align-self: center;
+  display: grid; grid-template-columns: subgrid; align-items: start;
+}
+#ablauf .steps__num {
+  position: relative; z-index: 1;
+  grid-column: 1; grid-row: 1 / span 2; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  border: 1px solid color-mix(in oklab, var(--p-accent) 70%, transparent); background: var(--p-bg);
+  font: 500 var(--t-label) var(--font-mono); color: var(--p-ink); font-variant-numeric: tabular-nums;
+}
+#ablauf .steps__text > h3 { grid-column: 2; grid-row: 1; margin: 9px 0 0; }
+#ablauf .steps__text > p { grid-column: 2; grid-row: 2; margin: var(--s-3) 0 0; color: var(--muted); max-width: 46ch; }
+#ablauf .steps__visual { grid-column: 3; grid-row: 1; min-width: 0; }
+#ablauf .steps__visual.panel { --p-h: 300px; }
+/* step 2: the rules the agent checks against */
+#ablauf .steps__rules { width: 100%; }
+#ablauf .steps__rules .ui-check__label { white-space: normal; }
+#ablauf .steps__rules .ui-check__label b { font-weight: 600; margin-right: 6px; }
+/* a rule that passed reads as passed, not crossed out like a done task */
+#ablauf .steps__rules .ui-check.is-done .ui-check__label { text-decoration: none; color: var(--u-ink); opacity: 1; }
+#ablauf .steps__rules .ui-check__label::after { display: none; }
+/* the rows grow with a rule's name when it wraps (a narrow screen), never one over the next */
+#ablauf .steps__rules .ui-check { height: auto; min-height: 40px; padding-block: 10px; align-items: flex-start; }
+#ablauf .steps__rules .ui-check__box { margin-top: 1px; }
+#ablauf .steps__rules .ui-checks__head { height: auto; min-height: 48px; padding-block: 12px; flex-wrap: wrap; gap: 2px 12px; }
+#ablauf .steps__rules .ui-checks__head .ui-title { white-space: normal; }
+@media (max-width: 639px) {
+  #ablauf .steps__rules .ui-check__label b { display: block; margin: 0; }
+  #ablauf .steps__report-head { flex-wrap: wrap; }
+  #ablauf .steps__report-sum dd { font-size: 15px; }
+}
+/* step 3: a short report */
+#ablauf .steps__report { width: 100%; padding: 0; overflow: hidden; }
+#ablauf .steps__report-head { display: flex; align-items: center; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--u-line); }
+#ablauf .steps__report-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border-bottom: 1px solid var(--u-line); }
+#ablauf .steps__report-sum > div { padding: 14px 16px; }
+#ablauf .steps__report-sum > div + div { border-left: 1px solid var(--u-line); }
+#ablauf .steps__report-sum dt { font-size: 12px; color: var(--u-muted); }
+#ablauf .steps__report-sum dd { margin: 2px 0 0; font-size: 18px; font-weight: 500; color: var(--u-ink); font-variant-numeric: tabular-nums; }
+#ablauf .steps__report-list { list-style: none; margin: 0; padding: 4px 0; }
+#ablauf .steps__report-list > li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; font-size: 14px; color: var(--u-ink); }
+#ablauf .steps__report-list > li + li { border-top: 1px solid var(--u-line); }
+#ablauf .steps__report-list small { display: block; font-size: 12px; color: var(--u-muted); }
+#ablauf .steps__report-list em { font-style: normal; font-size: 12px; padding: 3px 10px; border-radius: 999px; white-space: nowrap;
+  color: var(--u-muted); box-shadow: inset 0 0 0 1px var(--u-border); }
+#ablauf .steps__report-list em.is-ok { color: var(--u-ink); background: color-mix(in oklab, #3aa76d 22%, transparent); box-shadow: none; }
+#ablauf .steps__report-list em.is-bad { color: var(--u-ink); background: color-mix(in oklab, var(--p-accent) 30%, transparent); box-shadow: none; }
+#ablauf .steps__report-head .ui-title { white-space: normal; }
+/* a tablet and a phone: the picture goes under the words, still beside the line */
+@media (max-width: 1023px) {
+  #ablauf .steps__item { grid-template-columns: 44px minmax(0, 1fr); }
+  #ablauf .steps__text { align-self: start; }
+  #ablauf .steps__visual { grid-column: 2; grid-row: 2; margin-top: var(--s-5); }
+}
+@media (max-width: 639px) {
+  #ablauf .steps__item { grid-template-columns: 36px minmax(0, 1fr); column-gap: var(--s-4); }
+  #ablauf .steps__num { width: 36px; height: 36px; }
+  #ablauf .steps::before { left: 17.5px; }
+  #ablauf .steps__text > h3 { margin-top: 5px; }
+  #ablauf .steps__visual.panel { --p-h: 240px; }
+}
+
+/* a phone: the stage at the render's own landscape crop, so the hero ends on the first screen */
+@media (max-width: 639px) { .hero--product #stage { aspect-ratio: 4 / 3; } }
+
+/* the statement: the one headline set large (liquid-type) */
+#ansatz .statement__type { font: var(--display-weight) clamp(56px, 10.5vw, 152px)/.96 var(--font-display); letter-spacing: var(--display-tracking-xl); margin: 0; }
+#ansatz .rows { margin-top: var(--s-9); }
+#ansatz .wrap > .rows:first-child { margin-top: 0; }   /* die Überschrift darüber ist ausgeblendet */
+
+/* sections take their content's height, not a full screen each: one even gap between them.
+   The hero keeps its screen; the steps keep theirs only while they pin (.is-live). */
+:root { --sec-pad: clamp(64px, 6vw, 88px); }
+main > section:not(.hero):not(#ablauf.is-live) { height: auto; min-height: 0; padding-block: var(--sec-pad); }
+main > section.section.g2 > .wrap.wrap { grid-template-rows: auto auto; row-gap: var(--card-gap, 12px); }
+main > section.section.g2 > .wrap.wrap > * { align-self: start; }
+main > section > .wrap > .fill { flex: none; }
+#bericht .wrap > .app.fill { flex: none; height: clamp(480px, 64vh, 620px); }
+#film .fit-screen { height: auto; }
+@media (min-width: 1024px) { #zielgruppen .frame--fill { min-height: 420px; } }
+
+/* the client's logo mark in the bar (only its white shapes, public/buildflow/logo-mark.svg) */
+.nav__logo .nav__mark { height: 32px; width: auto; }
+@media (max-width: 639px) { .nav__logo .nav__mark { height: 28px; } }
+
+/* the FAQ's photograph under its head, on the column */
+#faq .faq { margin-top: var(--s-7); }
+@media (max-width: 1023px) { #faq .frame--fill { aspect-ratio: 4 / 3; height: auto; margin-top: var(--s-6); } }
+
+/* the static steps (no pinning) fill their two screens with larger pictures */
+@media (min-width: 640px) { #ablauf:not(.is-live) .mo-pc__visual > img { max-height: 48svh; } }
+/* a phone's short panel shows the first three permissions whole, never a row half faded */
+@media (max-width: 639px) { #leistungen .ui-toggles__list > li:nth-child(n+4) { display: none; } }
+@media (max-width: 639px) { #ablauf:not(.is-live) .mo-pc__visual > img { aspect-ratio: 10 / 9; max-height: none; } }
+
+/* the film frame keeps the section one screen; a phone crops it upright so the screen is filled */
+#film .frame { --ratio: 56.25%; }
+/* the film's play button: a large white disc in the middle; the whole frame is the button, so a click
+   anywhere plays or stops the film. While it plays, the disc steps away and shows pause on hover. */
+#film .frame { position: relative; }
+#film .film-play {
+  position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; width: 100%; height: 100%;
+  margin: 0; padding: 0; border: 0; border-radius: inherit; background: transparent; cursor: pointer; color: #141311;
+}
+#film .film-play__disc {
+  display: grid; place-items: center; width: clamp(72px, 8vw, 112px); aspect-ratio: 1; border-radius: 50%;
+  background: #fff; box-shadow: 0 12px 40px -12px rgb(0 0 0 / .55);
+  transition: transform 200ms var(--ease, ease), opacity 260ms var(--ease, ease);
+}
+#film .film-play__icon { width: 40%; height: 40%; fill: currentColor; }
+#film .film-play__icon--play { margin-left: 6%; }
+#film .film-play__icon--pause, #film .is-playing .film-play__icon--play { display: none; }
+#film .is-playing .film-play__icon--pause { display: block; }
+#film .is-playing .film-play__disc { opacity: 0; transform: scale(.92); }
+@media (hover: hover) and (pointer: fine) {
+  #film .film-play:hover .film-play__disc { transform: scale(1.05); }
+  #film .is-playing .film-play:hover .film-play__disc { opacity: .85; transform: scale(1); }
+}
+#film .film-play:active .film-play__disc { transform: scale(.96); }
+#film .film-play:focus-visible { outline: 2px solid #fff; outline-offset: -6px; }
+/* the control bar: always at the film's foot; the big button above covers the rest of the frame */
+#film .frame { --bar: 52px; }
+#film .film-play { height: auto; bottom: var(--bar); }
+#film .film-bar {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; height: var(--bar);
+  display: flex; align-items: center; gap: 4px; padding: 0 8px;
+  background: linear-gradient(to top, rgb(10 10 9 / .82), rgb(10 10 9 / .55)); color: #fff;
+}
+#film .film-bar__btn {
+  display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: inherit; cursor: pointer; transition: background-color 160ms var(--ease, ease);
+}
+#film .film-bar__btn:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+@media (hover: hover) and (pointer: fine) { #film .film-bar__btn:hover { background: rgb(255 255 255 / .12); } }
+#film .film-bar__i { width: 20px; height: 20px; fill: currentColor; }
+#film .film-bar__line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#film .film-bar__i--pause, #film .is-playing .film-bar__i--play,
+#film .film-bar__i--sound, #film .has-sound .film-bar__i--muted { display: none; }
+#film .is-playing .film-bar__i--pause, #film .has-sound .film-bar__i--sound { display: block; }
+#film .film-bar__time { flex: none; min-width: 40px; font: 500 12px/1 var(--font-mono); font-variant-numeric: tabular-nums; text-align: center; }
+#film .film-bar__seek {
+  flex: 1 1 auto; min-width: 0; height: 44px; margin: 0 6px; background: transparent; cursor: pointer;
+  -webkit-appearance: none; appearance: none; --p: 0%;
+}
+#film .film-bar__seek::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, #fff var(--p), rgb(255 255 255 / .28) var(--p)); }
+#film .film-bar__seek::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, #fff var(--p), rgb(255 255 255 / .28) var(--p)); }
+#film .film-bar__seek::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: #fff; border: 0; }
+#film .film-bar__seek::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 0; }
+#film .film-bar__seek:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 4px; }
+/* full screen: the frame fills the screen, the film fits inside it, the bar stays at the foot */
+#film .frame:fullscreen { width: 100vw; height: 100vh; aspect-ratio: auto; border-radius: 0; background: #000; }
+#film .frame:fullscreen > video { object-fit: contain; }
+@media (max-width: 639px) { #film .film-bar__time[data-film="len"] { display: none; } }
+@media (max-width: 639px) { #film .frame { aspect-ratio: 4 / 5; height: auto; } #film .frame > video { object-fit: cover; } }
+
+/* at rest (no pinning: a phone, a tablet, reduced motion) the steps keep their two screens */
+/* off while sections take their content's height:
+main > #ablauf:not(.is-live) { height: calc(2 * 100svh); }
+@media (max-width: 639px) { main > #ablauf:not(.is-live) { height: calc(2 * 100lvh); } }
+*/
+
+/* a phone: the split's photograph keeps a height of its own under the rows */
+@media (max-width: 1023px) { #zielgruppen .frame--fill { aspect-ratio: 4 / 3; height: auto; margin-top: var(--s-6); } }
 </style>
 </head>
 <body>
-<section id="stage" aria-label="BuildFlow – Gebäudemodell">
- <header>
-  <a class="logo" href="#top">BuildFlow</a>
-  <nav aria-label="Hauptnavigation"><a href="#zielgruppen">Für wen</a><a href="#leistungen">Leistungen</a><a href="#mcp">KI &amp; MCP</a><a href="#bericht">BIM-Review</a><a class="b" href="#kontakt">Gespräch vereinbaren</a></nav>
- </header>
-
- <div id="orbit" role="slider" tabindex="0" aria-label="Gebäude drehen" aria-describedby="turnhint" aria-valuemin="0" aria-valuemax="355" aria-valuenow="0" aria-valuetext="0°">
-  <canvas id="cv"></canvas>
- </div>
- <div class="shade"></div>
- <p id="loading" role="status">Gebäude wird geladen …</p>
- <span id="bar" aria-hidden="true"></span>
-
- <div class="hero">
-  <span class="kick">BIM · Künstliche Intelligenz · Automatisierung</span>
-  <h1>KI, die Ihr BIM-Modell versteht.</h1>
-  <p>BuildFlow verbindet Building Information Modeling, künstliche Intelligenz und intelligente Automatisierung – für Generalunternehmen, Bauingenieure und BIM-Ingenieure, die Modelle schneller prüfen und Routinearbeit abgeben wollen.</p>
-  <div class="btns"><a class="b pri" href="#kontakt">Gespräch vereinbaren</a><a class="b" href="#leistungen">Leistungen ansehen</a></div>
- </div>
-
- <div id="turn">
-  <span id="dial" aria-hidden="true">
-   <svg width="44" height="44" viewBox="0 0 44 44">
-    <circle cx="22" cy="22" r="19" fill="none" stroke="#ffffff33" stroke-width="1.5" stroke-dasharray="1.5 4.47"/>
-    <g class="needle" id="needle"><circle cx="22" cy="5" r="3.2" fill="#c9502f"/></g>
-    <rect x="15" y="15" width="14" height="14" rx="1.5" fill="none" stroke="#f4f1ec" stroke-width="1.5"/>
-   </svg>
-  </span>
-  <span><span class="mono" id="deg">0°</span><span id="turnhint"><span class="ms" aria-hidden="true"></span>Ziehen oder Pfeiltasten ← →</span></span>
- </div>
-</section>
-
-<ul class="facts" aria-label="Das Wichtigste in Kürze">
- <li><span class="n">01</span><div><b>Baut auf Ihren Prozessen auf</b><p>Ihre BIM-Software und Ihre Standards bleiben. Die Automatisierung kommt dazu.</p></div></li>
- <li><span class="n">02</span><div><b>KI-Agenten über MCP</b><p>Die KI arbeitet direkt mit Modell und Projektdaten statt mit Kopien.</p></div></li>
- <li><span class="n">03</span><div><b>Sie geben frei</b><p>Jede Prüfung und jede Änderung ist nachvollziehbar dokumentiert.</p></div></li>
-</ul>
-
-<section class="sec" id="zielgruppen" aria-labelledby="zg-h">
- <div class="wrap">
-  <span class="kick">Für wen</span>
-  <h2 id="zg-h">Für Teams, die mit BIM bauen – nicht nur planen.</h2>
-  <p class="lead">Ob Modellübernahme vom Planer, Nachweise oder Datenübergabe: Überall, wo heute Gebäudedaten von Hand geprüft, übertragen oder nachgepflegt werden, kann KI einen Großteil der Arbeit vorbereiten.</p>
-  <div class="cards">
-   <article class="card">
-    <h3>Generalunternehmen</h3>
-    <p>Fachmodelle der Planer vor der Ausführung prüfen, Mengen und Bauteildaten automatisch auswerten und offene Punkte klären, bevor sie auf der Baustelle teuer werden.</p>
-    <ul class="ticks">
-     <li>Eingangsprüfung von Fach- und Teilmodellen</li>
-     <li>Mengen- und Bauteillisten direkt aus dem Modell</li>
-     <li>Kollisionen und offene Punkte als Liste mit Zuständigkeit</li>
-    </ul>
-   </article>
-   <article class="card">
-    <h3>Bauingenieure</h3>
-    <p>Wiederkehrende Arbeit im Modell automatisieren und Prüfungen gegen Vorgaben vorbereiten – damit mehr Zeit für Tragwerk, Bemessung und Abstimmung bleibt.</p>
-    <ul class="ticks">
-     <li>Bauteile und Parameter nach Regeln anlegen und ändern</li>
-     <li>Prüfungen gegen Normen und Projektvorgaben vorbereiten</li>
-     <li>Listen, Planableitungen und Exporte automatisch erzeugen</li>
-    </ul>
-   </article>
-   <article class="card">
-    <h3>BIM-Ingenieure</h3>
-    <p>Modellqualität sichern, BIM-Richtlinien automatisch prüfen und Daten sauber übergeben, ohne jede Kontrolle einzeln von Hand durchzuklicken.</p>
-    <ul class="ticks">
-     <li>Prüfung gegen AIA und BIM-Abwicklungsplan</li>
-     <li>Benennung, Klassifizierung und Parameterpflege</li>
-     <li>IFC-Übergaben vorbereiten und kontrollieren</li>
-    </ul>
-   </article>
+<!-- type: software (BuildFlow: KI-Agenten über MCP und BIM-Review für Bau- und BIM-Teams)
+     deal: hero product (the turntable building on the stage), nav nav-mega, close close-word, footer footer-statement,
+     rhythm surface-pairs, buttons arrow, mark initial, ground sand
+     palette: the client's own (start.mjs brand): ink black #141311, warm white, rust #c9502f; type plex, self-hosted
+     moments: pinned-chapters (#ablauf), liquid-type (#ansatz)
+     effect: the turntable render in the hero (2D canvas, no WebGL) -->
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Zum Inhalt</a>
+    <a class="nav__logo" href="#top"><!-- was: <span class="mark mark--initial" aria-hidden="true">B</span> --><img class="nav__mark" src="/buildflow/logo-mark.svg" alt="" width="32" height="41">BuildFlow</a>
+    <nav class="nav__links" aria-label="Hauptnavigation">
+      <div class="nav__item">
+        <a class="nav__link" href="#leistungen">Leistungen <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <div class="menu-col span-3">
+              <p class="t-label">Im Modell</p>
+              <a href="#leistungen">Modelle anlegen<span>Bauteile nach festen Regeln</span></a>
+              <a href="#leistungen">Daten prüfen<span>Gegen Normen und Vorgaben</span></a>
+            </div>
+            <div class="menu-col span-3">
+              <p class="t-label">Im Ablauf</p>
+              <a href="#leistungen">Routinen abgeben<span>Listen, Pläne, Exporte</span></a>
+              <a href="#leistungen">KI-Agenten anbinden<span>Über MCP an Revit und IFC</span></a>
+            </div>
+            <a class="menu-card span-3 start-10" href="#bericht">
+              <div class="panel"><img class="frame__img" src="/buildflow/stills/film-9.webp" srcset="/buildflow/stills/film-9-800.webp 800w, /buildflow/stills/film-9.webp 1600w" sizes="(min-width: 1024px) 360px, 90vw" alt="Durchsichtiges Gebäudemodell mit gelben Leitungen und der Beschriftung Regenwasser, PVC-U KG" loading="lazy" width="1600" height="900"></div>
+              <span class="t-card">BIM-Review</span>
+              <span class="t-small muted">Bauteil, Regel, Ergebnis</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="#bericht">Prüfbericht</a></div>
+      <div class="nav__item"><a class="nav__link" href="#ablauf">Ablauf</a></div>
+      <div class="nav__item"><a class="nav__link" href="#zielgruppen">Für wen</a></div>
+      <div class="nav__item" hidden><a class="nav__link" href="#faq">Fragen</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="mailto:digitalframework@outlook.de?subject=Gespr%C3%A4ch%20zu%20BuildFlow">Gespräch vereinbaren</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menü">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
   </div>
- </div>
-</section>
+</header>
 
-<section class="sec paper" id="leistungen" aria-labelledby="ls-h">
- <div class="wrap">
-  <span class="kick">Leistungen</span>
-  <h2 id="ls-h">Was sich mit KI im BIM-Prozess automatisieren lässt.</h2>
-  <p class="lead">Ziel ist kein weiteres Programm, sondern weniger manuelle Arbeitsschritte in den Abläufen, die Sie heute schon haben.</p>
-  <ul class="svc">
-   <li><span class="n">01</span><h3>Automatisierte Erstellung und Bearbeitung von BIM-Modellen</h3><p>Aus Plänen und Vorgaben entstehen vorstrukturierte Modelle. Bauteile, Typen und Parameter werden nach festen Regeln angelegt und in großen Mengen geändert statt Element für Element.</p></li>
-   <li><span class="n">02</span><h3>KI-gestützte Analyse und Prüfung von Gebäudedaten</h3><p>Die KI liest Modell- und Bauteildaten, prüft sie gegen Regeln, Normen und Projektvorgaben und fasst das Ergebnis in einem nachvollziehbaren Prüfbericht zusammen.</p></li>
-   <li><span class="n">03</span><h3>Automatisierung wiederkehrender Planungsaufgaben</h3><p>Benennung, Parameterpflege, Listen, Planableitungen und Exporte laufen als wiederholbare Abläufe – im ersten Projekt genauso zuverlässig wie im hundertsten.</p></li>
-   <li><span class="n">04</span><h3>Integration von KI-Agenten in bestehende Softwareumgebungen</h3><p>KI-Agenten werden über MCP an die Programme angebunden, die Sie bereits nutzen, zum Beispiel Revit oder IFC-basierte Werkzeuge. Keine neue Insellösung.</p></li>
-  </ul>
- </div>
-</section>
+<main id="top">
+  <section class="hero hero--product" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text hero__in">
+      <div class="hero__head">
+        <div>
+          <h1 id="hero-h">KI-Agenten, die Ihr BIM-Modell prüfen</h1>
+          <p class="hero__lead">Für Generalunternehmen, Bau- und BIM-Ingenieure: Der Agent arbeitet über MCP in Revit und IFC, prüft gegen Ihre Regeln und ändert nur nach Freigabe.</p>
+        </div>
+      </div>
+      <div class="hero__stage" id="stage">
+        <img src="/viewer/orbit/1600/01.webp" srcset="/viewer/orbit/800/01.webp 800w, /viewer/orbit/1600/01.webp 1600w" sizes="100vw" alt="Bürogebäude mit sechs Geschossen und Dachterrasse in einer Innenstadt, von schräg oben" style="--ly-pos: 50% 50%" fetchpriority="high" width="1600" height="900">
+        <!-- turning off (only the hover zoom): was
+        <div id="orbit" role="slider" tabindex="0" aria-label="Gebäude drehen" aria-valuemin="0" aria-valuemax="355" aria-valuenow="0" aria-valuetext="0°"><canvas id="cv"></canvas></div>
+        <span class="turn" aria-hidden="true"><b id="deg">000°</b>Ziehen zum Drehen</span>
+        -->
+        <div id="orbit"><canvas id="cv"></canvas></div>
+      </div>
+    </div></div>
+  </section>
 
-<section class="sec band" id="mcp" aria-labelledby="mcp-h">
- <div class="wrap">
-  <div class="mcp">
-   <div>
-    <span class="kick">KI-Softwarelösung mit MCP</span>
-    <h2 id="mcp-h">KI-Agenten, die direkt im Modell arbeiten.</h2>
-    <p class="lead">Das Model Context Protocol (MCP) ist ein offener Standard, über den KI-Modelle mit Software und Daten verbunden werden. BuildFlow nutzt MCP, damit ein KI-Agent nicht nur über Ihr Projekt spricht, sondern im Modell nachsieht, prüft und – nach Ihrer Freigabe – ändert.</p>
-    <p style="color:var(--mute);max-width:40em">Dazu kommen BIM-Review-Werkzeuge, die Prüfregeln, Ergebnisse und Freigaben an einem Ort festhalten.</p>
-   </div>
-   <div class="flow" role="img" aria-label="Aufbau: Der KI-Agent ist über MCP mit Ihrer Umgebung verbunden, die Ergebnisse landen im BIM-Review zur Freigabe.">
-    <div class="node"><b>KI-Agent</b><span>versteht Aufgabe und Prüfregeln</span></div>
-    <div class="link"></div>
-    <div class="node hub"><b>MCP</b><span>offene Schnittstelle zu Werkzeugen und Daten</span></div>
-    <div class="link"></div>
-    <div class="node"><b>Ihre Umgebung</b><span>Revit · IFC-Modelle · Projektdaten</span></div>
-    <div class="link"></div>
-    <div class="node"><b>BIM-Review</b><span>Prüfbericht und Freigabe durch Sie</span></div>
-   </div>
+  <section class="section" id="bericht" aria-labelledby="bericht-h">
+    <div class="wrap">
+      <div class="grid">
+        <!-- war: <h2>Jede Prüfung endet im Prüfbericht.</h2> <p>Links die Bauteile mit ihrem Status, rechts das geöffnete Bauteil mit Regel und Befund. …</p> -->
+        <h2 class="span-5" id="bericht-h">Jede Entscheidung steht im Prüfbericht.</h2>
+        <p class="span-6 start-7">Links die Rohre mit ihrem Status, rechts das geöffnete Rohr mit Regel und Befund. Was offen ist, bleibt offen und lässt sich im Modell wiederfinden.</p>
+      </div>
+      <div class="ui app fill" role="img" aria-label="BIM-Review: Liste der Entwässerungsleitungen mit Status, daneben der Befund zur Sammelleitung SL-02" data-ui-pause-host>
+        <div class="app__pane app__pane--list">
+          <!-- the list stands still (its loop off: data-ui="window" renamed to data-ui-off), so it shows the review's state: 5 open, 1 defect (marked), 4 checked -->
+          <div class="ui ui-panel ui-win" data-ui-off="window" data-open="Offen" data-work="Prüft" data-done="Geprüft">
+            <div class="ui-win__bar">
+              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="ui-win__crumb">BIM-Review <i>/</i> <b>Entwässerung</b></span>
+              <span class="ui-spacer"></span>
+              <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Rohr</span><span class="ui-kbd">/</span></span>
+            </div>
+            <div class="ui-win__body">
+              <nav class="ui-win__side" aria-hidden="true">
+                <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 9h3l1 1.5h3l1-1.5h3"/><path d="M2.5 9 4 3.5h8L13.5 9v3.5h-11z"/></svg>Offen<em>5</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>Mängel<em>1</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg>Geprüft<em>4</em></span>
+                <span class="ui-win__label">Netze</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Schmutzwasser</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Regenwasser</span>
+              </nav>
+              <div class="ui-win__main">
+                <div class="ui-win__cols" aria-hidden="true"><span>Bauteil</span><span>Geprüft auf</span><span>Status</span><span>Nr.</span></div>
+                <ul class="ui-win__rows">
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">GL</span><span class="ui-win__who">Grundleitung DN 150</span><span class="ui-win__sub">PVC-U KG · Gefälle, Nennweite</span><span class="ui-win__st is-done" data-st>Geprüft</span><span class="ui-win__age">01</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">GL</span><span class="ui-win__who">Grundleitung DN 125</span><span class="ui-win__sub">PVC-U KG · Gefälle, Nennweite</span><span class="ui-win__st" data-st>Offen</span><span class="ui-win__age">02</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">SL</span><span class="ui-win__who">Sammelleitung DN 125</span><span class="ui-win__sub">SML · Material, Brandschutz</span><span class="ui-win__st" data-st>Offen</span><span class="ui-win__age">01</span></li>
+                  <li class="ui-win__row is-sel" data-row><span class="ui-avatar" data-tone="3">SL</span><span class="ui-win__who">Sammelleitung DN 125</span><span class="ui-win__sub">SML · Material, Brandschutz</span><span class="ui-win__st is-you" data-st>Mangel</span><span class="ui-win__age">02</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">FL</span><span class="ui-win__who">Fallleitung DN 100</span><span class="ui-win__sub">HT-Rohr · Lüftung, Nennweite</span><span class="ui-win__st is-done" data-st>Geprüft</span><span class="ui-win__age">01</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">FL</span><span class="ui-win__who">Fallleitung DN 100</span><span class="ui-win__sub">SML · Lüftung, Nennweite</span><span class="ui-win__st is-done" data-st>Geprüft</span><span class="ui-win__age">02</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">FL</span><span class="ui-win__who">Fallleitung DN 70</span><span class="ui-win__sub">HT-Rohr · Lüftung, Nennweite</span><span class="ui-win__st" data-st>Offen</span><span class="ui-win__age">03</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">RW</span><span class="ui-win__who">Regenfallleitung DN 100</span><span class="ui-win__sub">SML · Dachfläche, Nennweite</span><span class="ui-win__st" data-st>Offen</span><span class="ui-win__age">01</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">RW</span><span class="ui-win__who">Regenfallleitung DN 100</span><span class="ui-win__sub">SML · Dachfläche, Nennweite</span><span class="ui-win__st is-done" data-st>Geprüft</span><span class="ui-win__age">02</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">HA</span><span class="ui-win__who">Hausanschluss DN 150</span><span class="ui-win__sub">PVC-U KG · Lage, Rückstau</span><span class="ui-win__st" data-st>Offen</span><span class="ui-win__age">01</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="app__pane app__pane--open" data-ui-loop>
+          <div class="stage stage--fade-b"><div class="at-corner to-edge" style="--ax:40px;--ay:32px;--ax-sm:16px;--ay-sm:16px">
+          <div class="ui ui-doc" data-ui="doc">
+            <article class="ui-doc__page">
+              <div class="ui-doc__label">Prüfbericht Bürogebäude · Entwässerung</div>
+              <div class="ui-doc__title">SL-02 · Sammelleitung SML DN 125</div>
+              <div class="ui-doc__text">Die Leitung führt im 1. OG durch die Geschossdecke. An der Durchführung ist <mark class="ui-doc__mark is-on">keine Brandschutzabschottung</mark> modelliert.</div>
+              <!-- war: Material und Nennweite entsprechen der Vorgabe. Das <mark … data-kind="Prüfen" data-msg="Gefälle im Modell 0,8 %, Vorgabe des Projekts mindestens 1 %." data-where="Regel EW-02 · Projektvorgabe">Gefälle der Anbindung</mark> an die Fallleitung FL-02 wird gemessen.
+                   Status: Mangel. Der Befund geht an die TGA-Planung, die Freigabe erfolgt nach der Korrektur im Modell. -->
+              <div class="ui-doc__text">Zugeordnet sind DIN 1986-100:2026-11 und die MLAR. Nennweite und <mark class="ui-doc__mark" data-kind="Offen" data-msg="Noch nicht rechnerisch nachgewiesen." data-where="DIN 1986-100:2026-11">Gefälle der Anbindung</mark> an die Fallleitung FL-02 sind noch nicht rechnerisch nachgewiesen.</div>
+              <div class="ui-doc__text">Status: Mangel. Die TGA-Planung ergänzt die Abschottung im Modell, danach wird die Leitung erneut geprüft.</div>
+              <div class="ui-doc__text">Prüfer: offen · Datum: offen</div>
+            </article>
+            <aside class="ui-doc__note ui-panel is-on" aria-live="polite">
+              <div class="ui-doc__kind"><span class="ui-doc__dot"></span><span data-doc-kind>Mangel</span></div>
+              <div class="ui-doc__msg" data-doc-msg>Deckendurchführung ohne Abschottung, Ebene 1. OG.</div>
+              <div class="ui-doc__where" data-doc-where>Regel BS-04 · Brandschutzkonzept</div>
+            </aside>
+          </div>
+          </div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section g2 ground-surface" id="leistungen" aria-labelledby="leistungen-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="leistungen-h">Was der Agent im BIM-Prozess übernimmt. <span class="muted">Vier Arbeiten, die heute Stunden kosten.</span></h2>
+        </div>
+        <div class="grid">
+          <article class="card card--row span-6">
+            <h3>Legt Bauteile nach Regeln an</h3>
+            <p>Aus Plänen und Vorgaben entstehen vorstrukturierte Modelle. Typen und Parameter ändern sich in großen Mengen.</p>
+            <div class="panel panel--flush">
+              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:340px;--ax:max(24px, 50% - 170px);--ay:40px;--ay-sm:24px" data-ui-loop>
+                <div class="ui ui-panel ui-checks" data-ui="checklist">
+                  <div class="ui-checks__head">
+                    <div class="ui-title">Modell Bürogebäude</div>
+                    <span class="ui-spacer"></span>
+                    <div class="ui-meta" data-checks-count>2 von 5</div>
+                  </div>
+                  <div class="ui-checks__bar"><i data-checks-bar style="--k:0.4"></i></div>
+                  <ul class="ui-checks__list">
+                    <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Ebenen und Raster anlegen</span></li>
+                    <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Wandtypen aus Vorlage</span></li>
+                    <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Türen nach Raumbuch setzen</span></li>
+                    <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Brandschutz-Parameter füllen</span></li>
+                    <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">IFC 4 exportieren</span></li>
+                  </ul>
+                </div>
+              </div></div>
+            </div>
+          </article>
+          <article class="card card--row span-6">
+            <h3>Prüft Gebäudedaten gegen Vorgaben</h3>
+            <p>Die KI liest Modell- und Bauteildaten, prüft sie gegen Normen und Projektvorgaben und schreibt den Befund in den Bericht.</p>
+            <div class="panel panel--flush">
+              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:440px;--ax:max(24px, 50% - 220px);--ay:calc(100% - 200px);--ay-sm:calc(100% - 180px)">
+                <div class="ui ui-notify" data-ui="notify">
+                  <ul class="ui-notify__list" data-notify-list>
+                    <li class="ui-note"><span class="ui-agent ui-note__av" aria-hidden="true"></span><span class="ui-note__text"><span class="ui-note__title">Prüfung Entwässerung fertig<time>jetzt</time></span><span class="ui-note__body">3 geprüft, 1 Mangel, 6 offen</span></span><span class="ui-btn ui-btn--sm ui-note__btn">Öffnen</span></li>
+                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.5"/><path d="M8 10.8v.2"/></svg></span><span class="ui-note__text"><span class="ui-note__title">SL-02 braucht Ihre Entscheidung<time>2 Min.</time></span><span class="ui-note__body">Deckendurchführung ohne Abschottung</span></span></li>
+                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Parameter vollständig<time>14 Min.</time></span><span class="ui-note__body">Alle Pflichtfelder nach AIA gefüllt</span></span></li>
+                  </ul>
+                </div>
+              </div></div>
+            </div>
+          </article>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card card--row span-6">
+          <h3>Übernimmt wiederkehrende Aufgaben</h3>
+          <p>Benennung, Parameterpflege, Listen, Planableitungen und Exporte laufen als Abläufe, die sich in jedem Projekt wiederholen lassen.</p>
+          <div class="panel panel--flush">
+            <div class="stage stage--fade-b"><div class="at-right to-edge" style="--ax:32px;--ay:40px">
+              <div class="ui ui-panel ui-toggles" data-ui="toggles">
+                <div class="ui-head">
+                  <svg class="ui-icon ui-toggles__ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 13 4v3.6c0 3-2.1 5.4-5 6.6-2.9-1.2-5-3.6-5-6.6V4z"/><path d="m5.8 8 1.6 1.6 3-3.2"/></svg>
+                  <div class="ui-title">Was der Agent darf</div>
+                  <span class="ui-spacer"></span>
+                  <div class="ui-meta" data-tg-count>4 von 5 an</div>
+                </div>
+                <ul class="ui-toggles__list">
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Bauteile umbenennen</span><span class="ui-tg__sub">Nach Ihrem Namensschema</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Bauteile umbenennen"><i></i></button></li>
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Parameter füllen</span><span class="ui-tg__sub">Aus Raumbuch und Typenkatalog</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Parameter füllen"><i></i></button></li>
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Bauteile löschen</span><span class="ui-tg__sub">Fragt vorher Sie</span></span><button class="ui-switch" type="button" role="switch" aria-checked="false" aria-label="Bauteile löschen"><i></i></button></li>
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Pläne ableiten</span><span class="ui-tg__sub">Grundrisse, Schnitte, Listen</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Pläne ableiten"><i></i></button></li>
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">IFC exportieren</span><span class="ui-tg__sub">Mit Prüfprotokoll</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="IFC exportieren"><i></i></button></li>
+                </ul>
+              </div>
+            </div></div>
+          </div>
+        </article>
+        <article class="card card--row span-6">
+          <h3>Bindet KI-Agenten über MCP an</h3>
+          <p>Der Agent arbeitet in den Programmen, die Sie schon nutzen, etwa Revit oder IFC-Werkzeuge. Es kommt keine neue Insellösung dazu.</p>
+          <div class="panel panel--flush">
+            <div class="dg" data-diagram='{"layout":"hub","alt":"MCP verbindet den KI-Agenten mit Revit, IFC-Modellen, Excel-Listen, PDF-Plänen, Projektdaten und dem BIM-Review.","center":{"label":"MCP","icon":"ui:bot"},"spokes":[{"label":"Revit","icon":"si:autodeskrevit"},{"label":"IFC-Modell","icon":"ui:box"},{"label":"Listen","icon":"file:file-type-excel"},{"label":"Pläne","icon":"pdf"},{"label":"Projektdaten","icon":"ui:folder"},{"label":"BIM-Review","icon":"ui:check"}]}' data-dg-still></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Schritte als scrollgebundener Moment (pinned-chapters) ausgeschaltet: man musste zu weit scrollen. War
+       (im Kommentar steht "- -h" statt "--h", weil HTML-Kommentare kein doppeltes Minus erlauben):
+  <section class="section" id="ablauf" style="- -h: 2" data-moment="pinned-chapters" aria-labelledby="ablauf-h">
+    <div class="wrap mo-pc__grid">
+      <div class="mo-pc__text">
+        <h2 id="ablauf-h">In drei Schritten zum Prüfbericht</h2>
+        <ol class="mo-pc__steps">
+          <li class="mo-pc__step">
+            <h3>Den Agenten anbinden</h3>
+            <p>MCP-Server verbinden den Agenten mit Ihrer BIM-Software, Ihren Modellen und Projektdaten.</p>
+            <figure class="mo-pc__visual"><img src="/buildflow/stills/film-3.webp" srcset="/buildflow/stills/film-3-800.webp 800w, /buildflow/stills/film-3.webp 1600w" sizes="(min-width: 1024px) 50vw, 100vw" alt="Bürogebäude an einer Straßenecke, fotorealistisch aus dem BIM-Modell gerendert" width="1600" height="900" loading="lazy"></figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>Prüfregeln ausführen</h3>
+            <p>Der Agent führt Ihre Prüfregeln aus, findet Abweichungen und bereitet Änderungen vor.</p>
+            <figure class="mo-pc__visual"><img src="/buildflow/stills/film-7.webp" srcset="/buildflow/stills/film-7-800.webp 800w, /buildflow/stills/film-7.webp 1600w" sizes="(min-width: 1024px) 50vw, 100vw" alt="Dasselbe Gebäude durchsichtig, darin die Entwässerungs- und Wasserleitungen in Gelb und Blau" width="1600" height="900" loading="lazy"></figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>Den Prüfbericht freigeben</h3>
+            <p>Sie sehen jedes Ergebnis und entscheiden. Jede Änderung bleibt im Bericht nachvollziehbar.</p>
+            <figure class="mo-pc__visual"><img src="/buildflow/stills/film-15.webp" srcset="/buildflow/stills/film-15-800.webp 800w, /buildflow/stills/film-15.webp 1600w" sizes="(min-width: 1024px) 50vw, 100vw" alt="Nahaufnahme einer Trinkwasserleitung aus Edelstahl im Modell, mit Typ und Werkstoff beschriftet" width="1600" height="900" loading="lazy"></figure>
+          </li>
+        </ol>
+      </div>
+      <div class="mo-pc__visuals frame"></div>
+    </div>
+  </section>
+  -->
+  <section class="section" id="ablauf" aria-labelledby="ablauf-h">
+    <div class="wrap">
+      <h2 id="ablauf-h">In drei Schritten zum Prüfbericht</h2>
+      <ol class="steps">
+        <li class="steps__item">
+          <div class="steps__text">
+            <span class="steps__num">01</span>
+            <h3>Den Agenten anbinden</h3>
+            <p>MCP-Server verbinden den Agenten mit Ihrer BIM-Software, Ihren Modellen und Projektdaten. Als Sprachmodell arbeitet ChatGPT oder Claude.</p>
+          </div>
+          <div class="steps__visual panel panel--flush">
+            <div class="dg" data-diagram='{"layout":"hub","alt":"Der BuildFlow-Agent in der Mitte, verbunden mit ChatGPT, Claude, Revit und dem IFC-Modell.","center":{"label":"BuildFlow-Agent","icon":"ui:bot"},"spokes":[{"label":"ChatGPT","icon":"openai"},{"label":"Claude","icon":"claude"},{"label":"Revit","icon":"si:autodeskrevit"},{"label":"IFC-Modell","icon":"ui:box"}]}'></div>
+          </div>
+        </li>
+        <li class="steps__item">
+          <div class="steps__text">
+            <span class="steps__num">02</span>
+            <!-- war: <h3>Prüfregeln ausführen</h3> <p>Der Agent prüft das Modell gegen DIN-Normen, Bauregeln und Ihre eigenen Vorgaben, findet Abweichungen und bereitet Änderungen vor.</p> -->
+            <h3>Regeln zuordnen</h3>
+            <p>Der Agent ordnet jedem Rohr die anwendbaren Normen, Rechtsgrundlagen und Ihre Vorgaben zu. Was nicht belegt ist, wird als ungeprüft gekennzeichnet.</p>
+          </div>
+          <div class="steps__visual">
+            <div class="ui ui-panel ui-checks steps__rules">
+              <div class="ui-checks__head">
+                <div class="ui-title">Regelwerk Entwässerung und Trinkwasser</div>
+                <span class="ui-spacer"></span>
+                <div class="ui-meta">4 von 5 zugeordnet</div>
+              </div>
+              <div class="ui-checks__bar"><i style="--k:0.8"></i></div>
+              <ul class="ui-checks__list">
+                <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label"><b>DIN 1986-100:2026-11</b> Entwässerungsanlagen für Gebäude und Grundstücke</span></li>
+                <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label"><b>DIN EN 12056</b> Schwerkraftentwässerung innerhalb von Gebäuden</span></li>
+                <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label"><b>DIN 1988-300:2012-05</b> Rohrdurchmesser in Trinkwasser-Installationen</span></li>
+                <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label"><b>VDI 6023 Blatt 1:2023-09</b> Hygiene in Trinkwasser-Installationen</span></li>
+                <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label"><b>MLAR (über H-VV TB)</b> Brandschutz bei Leitungsanlagen, auch Trinkwasser- und Abwasserleitungen</span></li>
+              </ul>
+            </div>
+          </div>
+        </li>
+        <li class="steps__item">
+          <div class="steps__text">
+            <span class="steps__num">03</span>
+            <!-- war: <h3>Den Prüfbericht freigeben</h3> <p>Sie sehen jedes Ergebnis und entscheiden. Jede Änderung bleibt im Bericht nachvollziehbar.</p> -->
+            <h3>Den Prüfbericht abschließen</h3>
+            <p>Sie sehen jedes Rohr und entscheiden: geprüft, geändert oder Mangel. Jede Entscheidung bleibt im Bericht nachvollziehbar.</p>
+          </div>
+          <div class="steps__visual">
+            <div class="ui ui-panel steps__report">
+              <div class="steps__report-head">
+                <!-- war: <div class="ui-title">Prüfbericht Bürogebäude</div> <span class="ui-spacer"></span> <div class="ui-meta">Entwässerung</div> -->
+                <div class="ui-title">Prüfbericht Bürogebäude · Entwässerung und Trinkwasser (Beispiel)</div>
+              </div>
+              <dl class="steps__report-sum">
+                <!-- war: Geprüft 248 Bauteile · Abweichungen 6 · Freigegeben 4 -->
+                <div><dt>Erfasst</dt><dd>248 Rohre</dd></div>
+                <div><dt>Mängel</dt><dd>6</dd></div>
+                <div><dt>Geändert</dt><dd>4</dd></div>
+              </dl>
+              <ul class="steps__report-list">
+                <!-- war: Rohrweite Strang S3 (DIN 1988-300, Freigegeben) · Gefälle Grundleitung (DIN 1986-100, Freigegeben) · Brandschott Decke 2. OG (MLAR, Offen) -->
+                <li><span>Material Fallleitung FL-02<small>DIN 1986-100</small></span><em class="is-ok">Geändert</em></li>
+                <li><span>Regelzuordnung Grundleitung<small>DIN 1986-100</small></span><em class="is-ok">Geprüft</em></li>
+                <li><span>Brandschott Decke 2. OG<small>MLAR</small></span><em class="is-bad">Mangel</em></li>
+                <li><span>Brandschott Steigleitung Trinkwasser, Decke 2. OG<small>MLAR</small></span><em>Offen</em></li>
+              </ul>
+            </div>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" id="zielgruppen" aria-labelledby="zielgruppen-h">
+    <div class="wrap grid">
+      <div class="span-6">
+        <div class="section-head">
+          <h2 id="zielgruppen-h">Für Teams, die mit BIM bauen</h2>
+          <p>Überall, wo Gebäudedaten heute von Hand geprüft oder übertragen werden.</p>
+        </div>
+        <ul class="rows">
+          <li><span class="rows__name">Generalunternehmen<small>Fachmodelle vor der Ausführung prüfen, Mengen auswerten, offene Punkte mit Zuständigkeit klären.</small></span></li>
+          <li><span class="rows__name">Bauingenieure<small>Bauteile nach Regeln anlegen und Prüfungen gegen Normen vorbereiten. Mehr Zeit für Tragwerk und Bemessung.</small></span></li>
+          <li><span class="rows__name">BIM-Ingenieure<small>Gegen AIA und BAP prüfen, Benennung und Parameter pflegen, IFC-Übergaben kontrollieren.</small></span></li>
+        </ul>
+      </div>
+      <div class="frame frame--photo frame--fill span-6 start-7">
+        <img class="frame__img" src="/buildflow/stills/film-1.webp" srcset="/buildflow/stills/film-1-800.webp 800w, /buildflow/stills/film-1.webp 1600w" sizes="(min-width: 1024px) 50vw, 100vw" alt="Straßenzug einer Innenstadt mit Bestandsbauten und dem neuen Bürogebäude, von oben" loading="lazy" width="1600" height="900" data-source="client" data-subject="Gebäude aus dem BuildFlow-Film">
+      </div>
+    </div>
+  </section>
+
+  <!-- Überschrift ausgeblendet, war:
+  <section class="section" id="ansatz" aria-labelledby="ansatz-h">
+    <div class="wrap" data-moment="liquid-type" data-moment-opts='{"strength": 0.8}'>
+      <h2 class="statement__type mo-lt__type" id="ansatz-h">Freigabe bleibt bei Ihnen.</h2>
+  -->
+  <section class="section" id="ansatz" aria-label="Unser Ansatz">
+    <div class="wrap">
+      <ul class="rows grid">
+        <li class="span-4"><span class="rows__name">Auf Bestehendem aufbauen<small>Ihre Software, Vorlagen und Standards bleiben. Die Automatisierung setzt dort an, wo Zeit verloren geht.</small></span></li>
+        <li class="span-4"><span class="rows__name">Der Mensch entscheidet<small>Die KI bereitet vor und schlägt vor. Die fachliche Verantwortung bleibt im Team.</small></span></li>
+        <li class="span-4"><span class="rows__name">Klein anfangen<small>Am Anfang steht ein Ablauf als Pilot. Was sich bewährt, wird erweitert.</small></span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" id="film" aria-labelledby="film-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="film-h">Gebäude und Leitungen im Modell</h2>
+        <p>Eine Visualisierung des Bürogebäudes, teilweise mit KI erstellt.</p>
+      </div>
+      <!-- CLIENT FILE film: buildflow/office-film.mp4 (from OfficeFinal.mp4, 1920x1080, H.264, 21.5 s) and buildflow/office-film-poster.webp; the earlier film (buildflow-film.mp4 and its poster) stays in the folder -->
+      <figure class="frame frame--photo fit-screen">
+        <!-- was, with the browser's own controls:
+        <video class="frame__img" src="/buildflow/office-film.mp4" poster="/buildflow/office-film-poster.webp" muted loop playsinline controls preload="none" width="1920" height="1080" aria-label="Film: vom Gebäude über das durchsichtige Modell bis zu den beschrifteten Leitungen, zum Schluss Build to Comply"></video>
+        -->
+        <video class="frame__img" id="film-video" src="/buildflow/office-film.mp4" poster="/buildflow/office-film-poster.webp" muted loop playsinline preload="metadata" width="1920" height="1080" aria-label="Film: vom Gebäude über das durchsichtige Modell bis zu den beschrifteten Leitungen, zum Schluss Build to Comply"></video>
+        <!-- one button over the whole film: a click anywhere plays it, the next click stops it -->
+        <button class="film-play" type="button" aria-controls="film-video" aria-label="Film abspielen">
+          <span class="film-play__disc" aria-hidden="true">
+            <svg class="film-play__icon film-play__icon--play" viewBox="0 0 24 24"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.2-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6Z"/></svg>
+            <svg class="film-play__icon film-play__icon--pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></svg>
+          </span>
+        </button>
+        <!-- the film's own control bar, always shown at its foot (the browser's bar hides while playing) -->
+        <div class="film-bar">
+          <button class="film-bar__btn" type="button" data-film="play" aria-label="Film abspielen">
+            <svg class="film-bar__i film-bar__i--play" viewBox="0 0 24 24"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.2-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6Z"/></svg>
+            <svg class="film-bar__i film-bar__i--pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></svg>
+          </button>
+          <span class="film-bar__time" data-film="now">0:00</span>
+          <input class="film-bar__seek" type="range" min="0" max="1000" step="1" value="0" data-film="seek" aria-label="Stelle im Film">
+          <span class="film-bar__time" data-film="len">0:00</span>
+          <button class="film-bar__btn" type="button" data-film="mute" aria-label="Ton einschalten">
+            <svg class="film-bar__i film-bar__i--muted" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="film-bar__line" d="m15.5 9.5 5 5m0-5-5 5"/></svg>
+            <svg class="film-bar__i film-bar__i--sound" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="film-bar__line" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+          </button>
+          <button class="film-bar__btn" type="button" data-film="full" aria-label="Vollbild">
+            <svg class="film-bar__i" viewBox="0 0 24 24"><path class="film-bar__line" d="M4.5 9V4.5H9M15 4.5h4.5V9M19.5 15v4.5H15M9 19.5H4.5V15"/></svg>
+          </button>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- FAQ hidden for now: remove the hidden attribute (here and on the two "Fragen" links) to show it again -->
+  <section class="section" id="faq" aria-labelledby="fragen-h" hidden>
+    <div class="wrap grid">
+      <div class="span-6">
+        <h2 id="fragen-h">Fragen zum Agenten</h2>
+        <div class="faq">
+        <div class="faq__item"><h3>Mit welcher Software arbeitet der Agent?</h3><p>Über MCP mit den Programmen, die Sie bereits nutzen, etwa Revit oder IFC-basierte Werkzeuge.</p></div>
+        <div class="faq__item"><h3>Ändert der Agent mein Modell ohne Rückfrage?</h3><p>Nein. Änderungen kommen erst nach Ihrer Freigabe ins Modell, und jede ist im Bericht dokumentiert.</p></div>
+        </div>
+      </div>
+      <div class="frame frame--photo frame--fill span-6 start-7">
+        <img class="frame__img" src="/buildflow/stills/film-13.webp" srcset="/buildflow/stills/film-13-800.webp 800w, /buildflow/stills/film-13.webp 1600w" sizes="(min-width: 1024px) 50vw, 100vw" alt="Leitungen im durchsichtigen Gebäudemodell, gelb und blau, mit einer Beschriftung für Kaltwasser" loading="lazy" width="1600" height="900" data-source="client" data-subject="Leitungsmodell aus dem BuildFlow-Film">
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer footer--statement" id="contact">
+  <div class="wrap">
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top">BuildFlow</a>
+          <p class="footer__lede">KI und Automatisierung für BIM-Teams.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Leistungen</h3><ul><li><a href="#leistungen">Modelle und Prüfung</a></li><li><a href="#bericht">Prüfbericht</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Ablauf</h3><ul><li><a href="#ablauf">Drei Schritte</a></li><li><a href="#film">Film</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Für wen</h3><ul><li><a href="#zielgruppen">Zielgruppen</a></li><li hidden><a href="#faq">Fragen</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Kontakt</h3><ul><li><a href="mailto:digitalframework@outlook.de?subject=Gespr%C3%A4ch%20zu%20BuildFlow">E-Mail</a></li><li><a href="tel:+4915129571922">Telefon</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Stefan Hausner · Digital Framework &nbsp; <a href="/impressum.html">Impressum</a> &nbsp; <a href="/datenschutz.html">Datenschutz</a></span>
+        <div class="socials"></div>
+        <span>Angebot nur für Unternehmer nach § 14 BGB. Der Prüfbericht zeigt ein erfundenes Bürogebäude.</span>
+      </div>
+    </div>
   </div>
-  <ol class="steps">
-   <li><h3>Anbinden</h3><p>MCP-Server verbinden den KI-Agenten mit Ihrer BIM-Software, Ihren Modellen und Projektdaten.</p></li>
-   <li><h3>Prüfen und automatisieren</h3><p>Der Agent führt Prüfregeln aus, findet Abweichungen und bereitet Änderungen oder Auswertungen vor.</p></li>
-   <li><h3>Freigeben</h3><p>Sie sehen jedes Ergebnis und entscheiden selbst. Die Verantwortung bleibt bei Ihnen, jede Änderung bleibt nachvollziehbar.</p></li>
-  </ol>
- </div>
-</section>
-
-<section class="sec paper" id="bericht" aria-labelledby="br-h">
- <div class="wrap rep">
-  <div>
-   <span class="kick">BIM-Review</span>
-   <h2 id="br-h">Am Ende steht ein Prüfbericht, kein Bildschirmfoto.</h2>
-   <p>Jede Prüfung endet in einem Dokument: Bauteil, Regel, Ergebnis. Was offen ist, bleibt sichtbar offen und lässt sich im Modell wiederfinden.</p>
-   <ul class="ticks">
-    <li>Regelprüfung gegen Normen und Projektvorgaben</li>
-    <li>Modellqualität und Vollständigkeit der Parameter</li>
-    <li>Prüfprotokoll für Übergabe und Abnahme</li>
-   </ul>
-   <p style="font-size:13px">Der Bericht zeigt Beispieldaten.</p>
-  </div>
-  <div class="doc">
-   <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:20px"><h3 style="font-size:32px">Prüfbericht</h3><b style="font:500 19px Outfit">BuildFlow</b></div>
-   <p style="margin:0 0 20px;font-size:14px">Projekt: Bürogebäude (Beispiel) · Entwässerung · Schmutz-, Regenwasser, Grundleitung</p>
-   <table>
-    <thead><tr><th>Nr.</th><th>Bauteil</th><th class="rule">Geprüft auf</th><th>Status</th></tr></thead>
-    <tbody>
-     <tr><td class="mono">GL-01</td><td>Grundleitung · PVC-U KG DN 150</td><td class="rule">Gefälle, Nennweite</td><td><span class="st"><span class="dot d-open"></span>Offen</span></td></tr>
-     <tr><td class="mono">GL-02</td><td>Grundleitung · PVC-U KG DN 125</td><td class="rule">Gefälle, Nennweite</td><td><span class="st"><span class="dot d-open"></span>Offen</span></td></tr>
-     <tr><td class="mono">SL-01</td><td>Sammelleitung · SML DN 125</td><td class="rule">Material, Brandschutz</td><td><span class="st"><span class="dot d-open"></span>Offen</span></td></tr>
-     <tr><td class="mono">SL-02</td><td>Sammelleitung · SML DN 125</td><td class="rule">Material, Brandschutz</td><td><span class="st"><span class="dot d-bad"></span>Mangel</span></td></tr>
-     <tr><td class="mono">FL-01</td><td>Fallleitung · HT-Rohr DN 100</td><td class="rule">Lüftung, Nennweite</td><td><span class="st"><span class="dot d-ok"></span>Geprüft</span></td></tr>
-     <tr><td class="mono">FL-02</td><td>Fallleitung · SML DN 100</td><td class="rule">Lüftung, Nennweite</td><td><span class="st"><span class="dot d-ok"></span>Geprüft</span></td></tr>
-     <tr><td class="mono">FL-03</td><td>Fallleitung · HT-Rohr DN 70</td><td class="rule">Lüftung, Nennweite</td><td><span class="st"><span class="dot d-open"></span>Offen</span></td></tr>
-     <tr><td class="mono">RW-01</td><td>Regenfallleitung · SML DN 100</td><td class="rule">Dachfläche, Nennweite</td><td><span class="st"><span class="dot d-open"></span>Offen</span></td></tr>
-    </tbody>
-   </table>
-   <p style="font-size:14px;margin:16px 0 0">2 geprüft · 1 Mangel · 5 offen</p>
-   <div class="sign"><span>Datum</span><span>Unterschrift Prüfer/in</span></div>
-  </div>
- </div>
-</section>
-
-<section class="sec vid" id="video" aria-labelledby="vidh">
- <div class="vw">
-  <span class="kick">Video</span>
-  <h2 id="vidh">Vom Gebäude zur Leitung</h2>
-  <video id="vid" src="buildflow/buildflow-film.mp4" poster="buildflow/buildflow-film-poster.webp" muted loop playsinline controls preload="metadata" width="1920" height="1080"></video>
- </div>
-</section>
-
-<section class="sec paper" id="ansatz" aria-labelledby="an-h">
- <div class="wrap">
-  <span class="kick">Mein Ansatz</span>
-  <h2 id="an-h">BIM, KI und Automatisierung – zusammen gedacht.</h2>
-  <div class="about">
-   <blockquote>
-    <p>„Mein Ziel ist es, Generalunternehmen sowie Architektur- und Ingenieurbüros dabei zu unterstützen, ihre bestehenden BIM-Prozesse effizienter zu gestalten, manuelle Arbeitsschritte zu reduzieren und Gebäudedaten mithilfe von KI automatisiert zu verarbeiten.“</p>
-   </blockquote>
-   <ul>
-    <li><b>Auf Bestehendem aufbauen</b><p>Ihre Software, Ihre Vorlagen und Ihre Standards bleiben. Die Automatisierung setzt dort an, wo heute Zeit verloren geht.</p></li>
-    <li><b>Der Mensch entscheidet</b><p>Die KI bereitet vor, prüft und schlägt vor. Freigegeben wird von Ihnen – die fachliche Verantwortung bleibt im Team.</p></li>
-    <li><b>Klein anfangen</b><p>Am Anfang steht ein konkreter Ablauf als Pilot. Was sich bewährt, wird Schritt für Schritt erweitert.</p></li>
-   </ul>
-  </div>
- </div>
-</section>
-
-<section class="sec cta" id="kontakt" aria-labelledby="ct-h">
- <div class="wrap">
-  <div>
-   <h2 id="ct-h">Welcher Ablauf kostet Ihr Team heute die meiste Zeit?</h2>
-   <p>Erzählen Sie mir davon. In einem kurzen Gespräch schauen wir gemeinsam, ob und wie sich dieser Prozess mit KI, MCP und BIM-Review automatisieren lässt – konkret an Ihrem Projekt.</p>
-  </div>
-  <div class="ctab"><a class="b" href="mailto:stefan-hausner96@hotmail.de?subject=Gespr%C3%A4ch%20zu%20BuildFlow">Gespräch vereinbaren</a><span>oder <a href="tel:+4915129571922">+49 151 29571922</a></span></div>
- </div>
-</section>
-
-<footer class="foot">
- <div class="fw">
-  <div><a class="logo" href="#top">BuildFlow</a><p>BIM, künstliche Intelligenz und Automatisierung für Generalunternehmen, Bauingenieure und BIM-Ingenieure.</p></div>
-  <nav aria-label="Fußzeile"><a href="#zielgruppen">Für wen</a><a href="#leistungen">Leistungen</a><a href="#mcp">KI &amp; MCP</a><a href="#bericht">BIM-Review</a><a href="#video">Video</a><a href="#kontakt">Kontakt</a></nav>
-  <nav aria-label="Rechtliches"><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></nav>
- </div>
- <p class="fine">© 2026 Stefan Hausner · Digital Framework · Prüfbericht und Video zeigen Beispieldaten.</p>
 </footer>
 
-<script src="buildflow/orbit.js"></script>
+<nav class="actionbar" aria-label="Schnellzugriff">
+  <a class="btn btn--primary" href="mailto:digitalframework@outlook.de?subject=Gespr%C3%A4ch%20zu%20BuildFlow">Gespräch vereinbaren</a>
+</nav>
+
+<script src="/buildflow/orbit.js"></script>
+<!-- was, the big button only:
 <script>
-/* The video plays silently while it is on screen, unless the visitor prefers reduced motion. */
-{
-const v = document.getElementById('vid')
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  let userPaused = false
-  v.addEventListener('pause', () => { if (v.dataset.auto !== '1') userPaused = true })
-  v.addEventListener('play', () => { if (v.dataset.auto !== '1') userPaused = false })
-  new IntersectionObserver(([e]) => {
-    v.dataset.auto = '1'
-    if (e.isIntersecting && !userPaused) v.play().catch(() => {}).finally(() => { v.dataset.auto = '' })
-    else { v.pause(); v.dataset.auto = '' }
-  }, { threshold: 0.4 }).observe(v)
-}
-}
+/* the film: the button over it plays and stops it, and says which it will do next */
+(() => {
+  const v = document.getElementById('film-video'), btn = document.querySelector('#film .film-play')
+  if (!v || !btn) return
+  const frame = btn.parentElement
+  const show = () => {
+    const playing = !v.paused && !v.ended
+    frame.classList.toggle('is-playing', playing)
+    btn.setAttribute('aria-label', playing ? 'Film anhalten' : 'Film abspielen')
+  }
+  btn.addEventListener('click', () => { if (v.paused || v.ended) v.play().catch(show); else v.pause() })
+  v.addEventListener('play', show); v.addEventListener('pause', show); v.addEventListener('ended', show)
+  show()
+})()
 </script>
+-->
+<script>
+/* the film: the big button over it and the bar at its foot play and stop it; the bar also seeks,
+   switches the sound on and off and goes full screen */
+(() => {
+  const v = document.getElementById('film-video'), btn = document.querySelector('#film .film-play')
+  if (!v || !btn) return
+  const frame = btn.parentElement, q = k => frame.querySelector(`[data-film="${k}"]`)
+  const play = q('play'), mute = q('mute'), full = q('full'), seek = q('seek'), now = q('now'), len = q('len')
+  const clock = t => { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0') }
+  const toggle = () => { if (v.paused || v.ended) v.play().catch(show); else v.pause() }
+  let seeking = false
+  function show() {
+    const playing = !v.paused && !v.ended
+    frame.classList.toggle('is-playing', playing)
+    frame.classList.toggle('has-sound', !v.muted)
+    const label = playing ? 'Film anhalten' : 'Film abspielen'
+    btn.setAttribute('aria-label', label); play.setAttribute('aria-label', label)
+    mute.setAttribute('aria-label', v.muted ? 'Ton einschalten' : 'Ton ausschalten')
+  }
+  function tick() {
+    const d = v.duration || 0
+    len.textContent = clock(d)
+    now.textContent = clock(v.currentTime)
+    if (!seeking && d) seek.value = Math.round((v.currentTime / d) * 1000)
+    seek.style.setProperty('--p', (seek.value / 10) + '%')
+    seek.setAttribute('aria-valuetext', clock(v.currentTime) + ' von ' + clock(d))
+  }
+  btn.addEventListener('click', toggle)
+  play.addEventListener('click', toggle)
+  mute.addEventListener('click', () => { v.muted = !v.muted; show() })
+  full.addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen()
+    else if (frame.requestFullscreen) frame.requestFullscreen()
+    else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen()     // iPhone: only the film itself
+  })
+  seek.addEventListener('input', () => {
+    seeking = true
+    if (v.duration) v.currentTime = (seek.value / 1000) * v.duration
+    tick()
+  })
+  seek.addEventListener('change', () => { seeking = false })
+  ;['play', 'pause', 'ended', 'volumechange'].forEach(e => v.addEventListener(e, show))
+  ;['timeupdate', 'loadedmetadata', 'durationchange', 'seeked'].forEach(e => v.addEventListener(e, tick))
+  show(); tick()
+})()
+</script>
+<script>
+/* the steps' line runs from the middle of the first dot to the middle of the last, wherever they sit */
+(() => {
+  const ol = document.querySelector('#ablauf .steps')
+  if (!ol) return
+  const set = () => {
+    const dots = ol.querySelectorAll('.steps__num')
+    if (dots.length < 2) return
+    const o = ol.getBoundingClientRect(), a = dots[0].getBoundingClientRect(), b = dots[dots.length - 1].getBoundingClientRect()
+    ol.style.setProperty('--rail-top', (a.top - o.top + a.height / 2) + 'px')
+    ol.style.setProperty('--rail-bottom', (o.bottom - b.bottom + b.height / 2) + 'px')
+  }
+  new ResizeObserver(set).observe(ol)
+  set()
+})()
+</script>
+<script type="module" src="/assets/system.js"></script>
+<script type="module" src="/assets/motion/motion.js"></script>
+<script type="module" src="/assets/layout/layout.js"></script>
+<script type="module" src="/assets/diagrams/mount.js"></script>
 </body>
 </html>

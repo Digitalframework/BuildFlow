@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { asset } from './model'
 
-/** Turntable render of the building: one full turn in 71 frames, a little over 5° apart. */
-const FRAMES = 71
+/** Turntable render of the building: one full turn in 72 frames, 5° apart. */
+const FRAMES = 72
 const STEP = 360 / FRAMES
 /** Drag distance for one full turn, in widths of the view. */
 const TURN_WIDTHS = 1.5

@@ -34,3 +34,7 @@ shots/
 
 # Turntable frames (built into dist locally, not stored in git)
 public/viewer/orbit/
+public/buildflow/*.mp4
+public/buildflow/*-poster.webp
+public/buildflow/stills/
+public/viewer/zoom/
