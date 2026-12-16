@@ -28,3 +28,9 @@ renders/
 
 # Tool cache
 .impeccable/
+
+.taste-skill/
+shots/
+
+# Turntable frames (built into dist locally, not stored in git)
+public/viewer/orbit/
