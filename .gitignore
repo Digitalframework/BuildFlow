@@ -38,3 +38,6 @@ public/buildflow/*.mp4
 public/buildflow/*-poster.webp
 public/buildflow/stills/
 public/viewer/zoom/
+
+# Wrangler (Cloudflare) local state
+.wrangler/

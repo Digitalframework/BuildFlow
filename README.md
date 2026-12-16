@@ -17,31 +17,33 @@ npm run build
 - **Rule Check building:** `src/data/plan.ts`. The plan drawing, 3D model and measured values all come from this file.
 - **Header image:** `src/assets/building-render.png` is the original. The page uses the two WebP versions next to it.
 
-## Deploy to Google Cloud
+## Deploy to Cloudflare Pages
 
-The site is static: `npm run build` writes everything to `dist/`. It is served from a Cloud Storage
-bucket behind a global HTTPS load balancer with Cloud CDN (absolute paths like `/assets/...` need the
-site at the root of a domain, so the bucket's own `storage.googleapis.com` URL is not enough).
+The site is static: `npm run build` writes everything to `dist/`, and Cloudflare Pages serves it at
+https://buildflow.info (free plan: unlimited traffic, max 25 MB per file).
 
 The films, stills, zoom videos and turntable frames are not in git, so build and deploy from a machine
-that has them in `public/`. `deploy.ps1` refuses to upload if any are missing.
+that has them in `public/`. The deploy script refuses to upload if any are missing.
 
-One-time setup (bucket, IP, load balancer, certificate, HTTP→HTTPS redirect; safe to run again):
-
-```powershell
-gcloud auth login
-.\deploy\setup-gcp.ps1 -Project <project-id> -Bucket <bucket-name> -Domain example.de,www.example.de
-```
-
-Then point an A record for each domain at the IP it prints; the certificate becomes active 15–60
-minutes after DNS resolves. Leave out `-Domain` to try the site on `http://<ip>/` first.
-
-Each release:
+First time:
 
 ```powershell
-.\deploy\deploy.ps1 -Bucket <bucket-name> -Project <project-id>
+npx wrangler login
 ```
 
-It builds, uploads bundles and media before the pages, then deletes files the new version no longer
-uses. Caching: `/_app` (hashed bundles) one year, other files one hour, HTML always revalidated. Add
-`-Invalidate` to flush the CDN right away.
+```powershell
+npm run deploy
+```
+
+The first run creates the Pages project `buildflow`; the site is then live on https://buildflow.pages.dev.
+
+Connect the domain once, in the Cloudflare dashboard: **Workers & Pages → buildflow → Custom domains →
+Set up a custom domain**, add `buildflow.info` and then `www.buildflow.info`. For the bare domain,
+Cloudflare has to manage its DNS: add the site under **Add a domain** and change the nameservers at your
+registrar to the two Cloudflare shows. HTTPS is set up automatically.
+
+Each release: `npm run deploy`. To try a change first: `npm run deploy:preview` (own preview URL,
+production unchanged). Cache rules and security headers are in `public/_headers`.
+
+Keep the page cookie-free as the privacy policy says: leave **Bot Fight Mode** off and consider turning
+off **Email Address Obfuscation** (Scrape Shield) for the domain.

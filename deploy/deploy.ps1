@@ -1,90 +1,80 @@
 <#
-  Build the site and upload dist/ to the Cloud Storage bucket behind the load balancer.
+  Build the site and publish dist/ to Cloudflare Pages (project "buildflow", https://buildflow.info).
 
   The films, stills and turntable frames are not in git (see .gitignore), so this has to run
   on a machine that has them in public/. The script stops before uploading if any are missing.
 
+  First time only:  npx wrangler login
   Usage:
-    .\deploy\deploy.ps1 -Bucket buildflow-site
-    .\deploy\deploy.ps1 -Bucket buildflow-site -SkipBuild      # upload the existing dist/
-    .\deploy\deploy.ps1 -Bucket buildflow-site -Invalidate     # also flush the Cloud CDN cache
+    npm run deploy                                   # build + publish to production
+    .\deploy\deploy.ps1 -Preview                     # publish to a preview URL instead
+    .\deploy\deploy.ps1 -SkipBuild                   # publish the existing dist/
 #>
 param(
-  [Parameter(Mandatory = $true)][string]$Bucket,
-  [string]$Project = '',
-  [string]$UrlMap = 'buildflow-map',
-  [switch]$SkipBuild,
-  [switch]$Invalidate
+  [string]$Project = 'buildflow',
+  [string]$ProductionBranch = 'main',
+  [switch]$Preview,
+  [switch]$SkipBuild
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $dist = Join-Path $root 'dist'
-$dest = "gs://$Bucket"
-$projectArgs = @()
-if ($Project) { $projectArgs = @('--project', $Project) }
+Set-Location $root
 
-function Invoke-Gcloud {
-  & gcloud @args @projectArgs
-  if ($LASTEXITCODE -ne 0) { throw "gcloud $($args -join ' ') failed ($LASTEXITCODE)" }
+function Invoke-Wrangler {
+  & npx --no-install wrangler @args
+  if ($LASTEXITCODE -ne 0) { throw "wrangler $($args -join ' ') failed ($LASTEXITCODE)" }
 }
 
-# 1. Build
+# 1. Signed in?
+& npx --no-install wrangler whoami *> $null
+if ($LASTEXITCODE -ne 0) { throw 'Not signed in to Cloudflare. Run: npx wrangler login' }
+
+# 2. Build
 if (-not $SkipBuild) {
-  Push-Location $root
-  try {
-    npm run build
-    if ($LASTEXITCODE -ne 0) { throw 'npm run build failed' }
-  } finally { Pop-Location }
+  npm run build
+  if ($LASTEXITCODE -ne 0) { throw 'npm run build failed' }
 }
 
-# 2. Check that the media that only live on this machine made it into dist/
+# 3. Check that the media that only live on this machine made it into dist/
 $required = @(
-  @{ Path = 'index.html';                         Min = 1 },
-  @{ Path = '404.html';                           Min = 1 },
-  @{ Path = 'viewer/orbit/800/*.webp';            Min = 72 },
-  @{ Path = 'viewer/orbit/1600/*.webp';           Min = 72 },
-  @{ Path = 'viewer/zoom/*.mp4';                  Min = 2 },
-  @{ Path = 'buildflow/*.mp4';                    Min = 2 },
-  @{ Path = 'buildflow/*-poster.webp';            Min = 2 },
-  @{ Path = 'buildflow/stills/*.webp';            Min = 1 }
+  @{ Path = 'index.html';                Min = 1 },
+  @{ Path = '404.html';                  Min = 1 },
+  @{ Path = '_headers';                  Min = 1 },
+  @{ Path = 'viewer/orbit/800/*.webp';   Min = 72 },
+  @{ Path = 'viewer/orbit/1600/*.webp';  Min = 72 },
+  @{ Path = 'viewer/zoom/*.mp4';         Min = 2 },
+  @{ Path = 'buildflow/*.mp4';           Min = 2 },
+  @{ Path = 'buildflow/*-poster.webp';   Min = 2 },
+  @{ Path = 'buildflow/stills/*.webp';   Min = 1 }
 )
 $missing = @()
 foreach ($r in $required) {
   $n = @(Get-ChildItem -Path (Join-Path $dist $r.Path) -File -ErrorAction SilentlyContinue).Count
   if ($n -lt $r.Min) { $missing += "$($r.Path) (found $n, need $($r.Min))" }
 }
+# Cloudflare Pages refuses files over 25 MiB
+$tooBig = @(Get-ChildItem -Path $dist -Recurse -File | Where-Object { $_.Length -gt 25MB })
+foreach ($f in $tooBig) { $missing += "$($f.FullName.Substring($dist.Length + 1)) is $([math]::Round($f.Length / 1MB, 1)) MB (limit 25 MB)" }
 if ($missing.Count) {
-  throw "dist/ is incomplete, not uploading:`n  " + ($missing -join "`n  ") + "`nCopy the media into public/ and build again."
+  throw "dist/ is not ready, not uploading:`n  " + ($missing -join "`n  ")
 }
 
-# 3. Upload. Order matters: new bundles and media first, then the HTML that points at them,
-#    and only then delete what the new version no longer uses, so no visitor sees a broken page.
-$noHtml = '.*\.html$'
-$appDir = '^_app[/\\].*'   # gcloud matches against the local relative path, which uses \ on Windows
-
-Write-Host "Uploading hashed bundles (cached for a year)..."
-if (Test-Path (Join-Path $dist '_app')) {
-  Invoke-Gcloud storage rsync (Join-Path $dist '_app') "$dest/_app" --recursive `
-    --cache-control='public, max-age=31536000, immutable'
+# 4. Create the Pages project on the first run
+$projects = (& npx --no-install wrangler pages project list --json) | Out-String | ConvertFrom-Json
+if (-not ($projects | Where-Object { $_.'Project Name' -eq $Project -or $_.name -eq $Project })) {
+  Write-Host "Creating Cloudflare Pages project '$Project'..."
+  Invoke-Wrangler pages project create $Project --production-branch=$ProductionBranch
 }
 
-Write-Host "Uploading media, scripts and styles (cached for an hour)..."
-Invoke-Gcloud storage rsync $dist $dest --recursive `
-  --exclude="$appDir|$noHtml" `
-  --cache-control='public, max-age=3600'
+# 5. Publish. Pages uploads only files that changed and switches over in one step.
+$branch = $ProductionBranch
+if ($Preview) { $branch = 'preview' }
+$commit = (git rev-parse --short HEAD 2>$null)
+$message = (git log -1 --pretty=%s 2>$null)
+Invoke-Wrangler pages deploy $dist --project-name=$Project --branch=$branch `
+  --commit-hash=$commit --commit-message="$message" --commit-dirty=true
 
-Write-Host "Uploading pages (always revalidated)..."
-Invoke-Gcloud storage rsync $dist $dest --recursive `
-  --exclude='^(?!.*\.html$).*' `
-  --cache-control='no-cache'
-
-Write-Host "Removing files the new version no longer uses..."
-Invoke-Gcloud storage rsync $dist $dest --recursive --delete-unmatched-destination-objects
-
-if ($Invalidate) {
-  Write-Host "Flushing the Cloud CDN cache..."
-  Invoke-Gcloud compute url-maps invalidate-cdn-cache $UrlMap --path='/*' --global --async
-}
-
-Write-Host "Done. Uploaded $dist to $dest."
+if ($Preview) { Write-Host "Preview published (see the URL above)." }
+else { Write-Host "Published to production: https://$Project.pages.dev (and your custom domain once it is connected)." }

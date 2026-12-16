@@ -170,11 +170,21 @@ main > .hero--product.is-zoom:has(#stage) .hero__head :is(h1, .hero__lead), main
   .app.ui { grid-template-rows: minmax(0, 1fr); }
   .app > .app__pane--list { display: none; }
   .app > .app__pane + .app__pane { border-top: 0; }
+  /* a phone has no room beside the page for the note: the report runs the frame's full width, the
+     whole text shows, and the note sits under the page instead of on top of the text */
+  main > #bericht .wrap > .app.fill { flex: 0 0 auto; height: auto; }   /* outweighs the desktop height further down */
+  #bericht .app > .app__pane--open > .stage { position: relative; inset: auto; -webkit-mask: none; mask: none; }
+  #bericht .app > .app__pane--open::after { display: none; }
+  #bericht .stage > .at-corner { position: relative; left: auto; top: auto; bottom: auto; padding: 16px; }
+  #bericht .app .ui-doc { width: 100%; height: auto; padding-right: 0; }
+  #bericht .ui-doc__page { border-bottom: 1px solid var(--u-border); border-radius: var(--u-r2); padding: 20px 20px 24px; }
+  #bericht .ui-doc__note { position: relative; right: auto; top: auto !important; width: auto; margin-top: 12px; }
 }
 
 /* features-2x2: one panel height for the group */
 #leistungen .panel { --p-h: 336px; }
-@media (max-width: 639px) { #leistungen .panel { --p-h: 112px; } }
+/* was 112px on a phone: only a sliver of each card's interface showed */
+@media (max-width: 639px) { #leistungen .panel { --p-h: 232px; } }
 
 /* list rows: the name over its one line */
 .rows .rows__name small { display: block; margin-top: var(--s-1); font-weight: 400; font-size: var(--t-body); line-height: 1.55; color: var(--muted); }

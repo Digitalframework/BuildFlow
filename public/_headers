@@ -1,0 +1,15 @@
+# Cloudflare Pages response headers (https://developers.cloudflare.com/pages/configuration/headers/)
+
+# Hashed bundles from vite (build.assetsDir = '_app') never change under the same name
+/_app/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Turntable frames, films, stills and fonts: keep a day, then revalidate
+/viewer/*
+  Cache-Control: public, max-age=86400
+/buildflow/*
+  Cache-Control: public, max-age=86400
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
