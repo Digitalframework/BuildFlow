@@ -1,5 +1,5 @@
 <#
-  Build the site and publish dist/ to Cloudflare Pages (project "buildflow", https://buildflow.info).
+  Build the site and publish dist/ to Cloudflare Pages (project "coresai", https://coresai.pages.dev and https://buildflow.info).
 
   The films, stills and turntable frames are not in git (see .gitignore), so this has to run
   on a machine that has them in public/. The script stops before uploading if any are missing.
@@ -11,24 +11,36 @@
     .\deploy\deploy.ps1 -SkipBuild                   # publish the existing dist/
 #>
 param(
-  [string]$Project = 'buildflow',
+  [string]$Project = 'coresai',   # also the address: https://coresai.pages.dev
   [string]$ProductionBranch = 'main',
   [switch]$Preview,
   [switch]$SkipBuild
 )
 
-$ErrorActionPreference = 'Stop'
+# 'Continue', not 'Stop': Windows PowerShell turns any stderr line of a program (npm notices, VS Code's
+# "Debugger attached.") into a terminating error under 'Stop'. Every step checks $LASTEXITCODE instead.
+$ErrorActionPreference = 'Continue'
 $root = Split-Path -Parent $PSScriptRoot
 $dist = Join-Path $root 'dist'
 Set-Location $root
 
-function Invoke-Wrangler {
-  & npx --no-install wrangler @args
-  if ($LASTEXITCODE -ne 0) { throw "wrangler $($args -join ' ') failed ($LASTEXITCODE)" }
+# Wrangler is called through npx.cmd with an explicit argument array: handing $args on to npx.ps1 (what a
+# bare "npx" means in PowerShell) loses them, and Wrangler then only prints its help and exits 0.
+function Invoke-Wrangler([string[]]$Argv) {
+  $all = @('--no-install', 'wrangler') + $Argv
+  & npx.cmd @all
+  if ($LASTEXITCODE -ne 0) { throw "wrangler $($Argv -join ' ') failed ($LASTEXITCODE)" }
+}
+function Get-PagesProject {
+  $json = (& npx.cmd --no-install wrangler pages project list --json 2>$null) | Out-String
+  if ($LASTEXITCODE -ne 0) { throw 'wrangler pages project list failed' }
+  $i = $json.IndexOf('[')   # skip anything printed before the JSON
+  if ($i -lt 0) { return $null }
+  return $json.Substring($i) | ConvertFrom-Json | Where-Object { $_.'Project Name' -eq $Project -or $_.name -eq $Project } | Select-Object -First 1
 }
 
 # 1. Signed in?
-& npx --no-install wrangler whoami *> $null
+& npx.cmd --no-install wrangler whoami *> $null
 if ($LASTEXITCODE -ne 0) { throw 'Not signed in to Cloudflare. Run: npx wrangler login' }
 
 # 2. Build
@@ -45,9 +57,9 @@ $required = @(
   @{ Path = 'viewer/orbit/800/*.webp';   Min = 72 },
   @{ Path = 'viewer/orbit/1600/*.webp';  Min = 72 },
   @{ Path = 'viewer/zoom/*.mp4';         Min = 2 },
-  @{ Path = 'buildflow/*.mp4';           Min = 2 },
-  @{ Path = 'buildflow/*-poster.webp';   Min = 2 },
-  @{ Path = 'buildflow/stills/*.webp';   Min = 1 }
+  @{ Path = 'coresai/*.mp4';             Min = 2 },
+  @{ Path = 'coresai/*-poster.webp';     Min = 2 },
+  @{ Path = 'coresai/stills/*.webp';     Min = 1 }
 )
 $missing = @()
 foreach ($r in $required) {
@@ -62,10 +74,10 @@ if ($missing.Count) {
 }
 
 # 4. Create the Pages project on the first run
-$projects = (& npx --no-install wrangler pages project list --json) | Out-String | ConvertFrom-Json
-if (-not ($projects | Where-Object { $_.'Project Name' -eq $Project -or $_.name -eq $Project })) {
+if (-not (Get-PagesProject)) {
   Write-Host "Creating Cloudflare Pages project '$Project'..."
-  Invoke-Wrangler pages project create $Project --production-branch=$ProductionBranch
+  Invoke-Wrangler @('pages', 'project', 'create', $Project, "--production-branch=$ProductionBranch")
+  if (-not (Get-PagesProject)) { throw "Project '$Project' was not created; see the Wrangler output above." }
 }
 
 # 5. Publish. Pages uploads only files that changed and switches over in one step.
@@ -73,8 +85,16 @@ $branch = $ProductionBranch
 if ($Preview) { $branch = 'preview' }
 $commit = (git rev-parse --short HEAD 2>$null)
 $message = (git log -1 --pretty=%s 2>$null)
-Invoke-Wrangler pages deploy $dist --project-name=$Project --branch=$branch `
-  --commit-hash=$commit --commit-message="$message" --commit-dirty=true
+Invoke-Wrangler @('pages', 'deploy', $dist, "--project-name=$Project", "--branch=$branch",
+  "--commit-hash=$commit", "--commit-message=$message", '--commit-dirty=true')
 
 if ($Preview) { Write-Host "Preview published (see the URL above)." }
-else { Write-Host "Published to production: https://$Project.pages.dev (and your custom domain once it is connected)." }
+else {
+  # pages.dev names are shared by all Cloudflare users, so the project's address can differ from its name
+  # (coresai-xyz.pages.dev when the name is taken): read it from Cloudflare instead of guessing
+  $p = Get-PagesProject
+  $domains = ''
+  if ($p) { $domains = (@($p.'Project Domains') + @($p.domains) | Where-Object { $_ }) -join ', ' }
+  if ($domains) { Write-Host "Published to production: $domains" }
+  else { Write-Host "Published to production. The address is in the 'Deployment complete' line above." }
+}

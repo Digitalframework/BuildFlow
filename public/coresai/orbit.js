@@ -1,4 +1,4 @@
-/* The hero stage of the BuildFlow page: the turntable render of the building.
+/* The hero stage of the CORESAI page: the turntable render of the building.
    Same frames as the demo model in the React app (public/viewer/orbit). Drag, flick or use the arrow keys to turn it.
    The turn starts at file 05 (0°) and goes round through 06 … 71, 00 … 04 back to 05 (360°).
    The stage holds a still of file 05 first; the canvas covers it once frames are decoded.

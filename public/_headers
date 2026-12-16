@@ -7,7 +7,7 @@
 # Turntable frames, films, stills and fonts: keep a day, then revalidate
 /viewer/*
   Cache-Control: public, max-age=86400
-/buildflow/*
+/coresai/*
   Cache-Control: public, max-age=86400
 
 /*

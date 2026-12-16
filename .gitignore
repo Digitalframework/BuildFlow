@@ -34,9 +34,9 @@ shots/
 
 # Turntable frames (built into dist locally, not stored in git)
 public/viewer/orbit/
-public/buildflow/*.mp4
-public/buildflow/*-poster.webp
-public/buildflow/stills/
+public/coresai/*.mp4
+public/coresai/*-poster.webp
+public/coresai/stills/
 public/viewer/zoom/
 
 # Wrangler (Cloudflare) local state

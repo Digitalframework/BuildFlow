@@ -35,9 +35,9 @@ npx wrangler login
 npm run deploy
 ```
 
-The first run creates the Pages project `buildflow`; the site is then live on https://buildflow.pages.dev.
+The first run creates the Pages project `coresai`; the site is then live on https://coresai.pages.dev. (Those names are shared by all Cloudflare users: if it is ever taken, Cloudflare adds a suffix, and Wrangler prints the real address at the end.)
 
-Connect the domain once, in the Cloudflare dashboard: **Workers & Pages → buildflow → Custom domains →
+Connect the domain once, in the Cloudflare dashboard: **Workers & Pages → coresai → Custom domains →
 Set up a custom domain**, add `buildflow.info` and then `www.buildflow.info`. For the bare domain,
 Cloudflare has to manage its DNS: add the site under **Add a domain** and change the nameservers at your
 registrar to the two Cloudflare shows. HTTPS is set up automatically.
