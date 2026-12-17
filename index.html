@@ -299,6 +299,16 @@ main > section > .wrap > .fill { flex: none; }
 /* the client's logo mark in the bar (only its white shapes, public/coresai/logo-mark.svg) */
 .nav__logo .nav__mark { height: 32px; width: auto; }
 /* CORESAI = CO Construction, RE Review & Engineering, S Systems, AI Artificial Intelligence (footer) */
+#contact .footer__col h3 { color: var(--accent, #c9502f); }
+@media (min-width: 1024px) {
+  #contact .closing__links > .grid {
+    grid-template-columns: repeat(4, calc((100% - 11 * var(--gutter)) / 12)) repeat(4, max-content minmax(0, 1fr));
+  }
+  #contact .footer__col { display: grid; grid-template-columns: subgrid; align-content: start; }
+  #contact .footer__col ul { grid-column: 1 / -1; }
+}
+#contact a:not(.nav__logo) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+#contact .footer__lede { margin-block: 24px; }
 .acro { display: grid; gap: 6px; margin: 0; font-size: 14px; }
 .acro div { display: flex; gap: 12px; align-items: baseline; }
 .acro dt { min-width: 2.2em; font-family: var(--font-mono, "IBM Plex Mono", ui-monospace, monospace); font-weight: 500; color: var(--accent, #c9502f); }

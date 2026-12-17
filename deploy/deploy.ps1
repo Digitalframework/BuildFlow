@@ -1,5 +1,5 @@
 <#
-  Build the site and publish dist/ to Cloudflare Pages (project "coresai", https://coresai.pages.dev and https://buildflow.info).
+  Build the site and publish dist/ to Cloudflare Pages (project "coresai").
 
   The films, stills and turntable frames are not in git (see .gitignore), so this has to run
   on a machine that has them in public/. The script stops before uploading if any are missing.
@@ -76,7 +76,7 @@ if ($missing.Count) {
 # 4. Create the Pages project on the first run
 if (-not (Get-PagesProject)) {
   Write-Host "Creating Cloudflare Pages project '$Project'..."
-  Invoke-Wrangler @('pages', 'project', 'create', $Project, "--production-branch=$ProductionBranch")
+  Invoke-Wrangler @('pages', 'project', 'create', $Project, "--production-branch=$ProductionBranch", '--force')
   if (-not (Get-PagesProject)) { throw "Project '$Project' was not created; see the Wrangler output above." }
 }
 
